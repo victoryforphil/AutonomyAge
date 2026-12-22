@@ -1,33 +1,26 @@
-//! # gdac - "*** **** IT - another config _language_"
+//! Load owned Serde values from trusted Lua 5.4 scripts.
+//! Each script runs in a fresh interpreter and must return exactly one table.
+//! This is not a sandbox: scripts can perform I/O or run indefinitely.
 //!
-//! A library to define serdable Rust structs and configure them using Lua-based configs.
+//! ```
+//! use serde::Deserialize;
 //!
-//! This library provides utilities to:
-//! - Define configuration structures using Rust structs with `serde`
-//! - Load and parse Lua-based configuration files using `mlua`
-//! - Bridge between Lua and Rust data types seamlessly
-//!
-//! ## Example
-//!
-//! ```rust,ignore
-//! use gdac::prelude::*;
-//! use serde::{Deserialize, Serialize};
-//!
-//! #[derive(Debug, Serialize, Deserialize)]
-//! struct Config {
-//!     name: String,
-//!     value: i32,
+//! #[derive(Deserialize)]
+//! struct Server {
+//!     port: u16,
 //! }
 //!
-//! // Load configuration from Lua
-//! // let config: Config = gdac::load_from_lua("config.lua")?;
+//! let server: Server = gdac::from_str("local base = 8000; return { port = base + 80 }")?;
+//! assert_eq!(server.port, 8080);
+//! # Ok::<(), gdac::Error>(())
 //! ```
 
+mod de;
 pub mod error;
+mod load;
 pub mod prelude;
 
 pub use error::{Error, Result};
-
-/// Re-export commonly used types
+pub use load::{from_file, from_str};
 pub use mlua;
 pub use serde;

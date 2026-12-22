@@ -1,4 +1,3 @@
 //! Prelude module for convenient imports
 
-pub use crate::error::{Error, Result};
-pub use crate::{mlua, serde};
+pub use crate::{from_file, from_str, mlua, serde, Error, Result};

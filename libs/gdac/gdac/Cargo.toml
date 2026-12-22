@@ -4,10 +4,10 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
-description = "A library to define serdable Rust structs and configure them using Lua-based configs"
+description = "Load typed Serde configuration from Lua 5.4 scripts"
 
 [dependencies]
-anyhow.workspace = true
-thiserror.workspace = true
 mlua.workspace = true
 serde.workspace = true
+serde_path_to_error.workspace = true
+thiserror.workspace = true

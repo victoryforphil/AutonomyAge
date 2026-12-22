@@ -1,26 +1,31 @@
-//! Error types for gdac
+//! Failures at the file, script, and schema boundaries.
+
+use std::{io, path::PathBuf};
 
 use thiserror::Error;
 
-/// Result type alias for gdac operations
+/// Result of loading a configuration.
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// Error types that can occur in gdac operations
-#[derive(Error, Debug)]
+/// A configuration failure with its input name and underlying cause.
+#[derive(Debug, Error)]
 pub enum Error {
-    /// Lua execution or interaction error
-    #[error("Lua error: {0}")]
-    Lua(#[from] mlua::Error),
+    /// The file could not be read as UTF-8.
+    #[error("cannot read {}: {source}", path.display())]
+    Read { path: PathBuf, source: io::Error },
 
-    /// Serialization/deserialization error
-    #[error("Serialization error: {0}")]
-    Serialization(String),
+    /// Lua failed to compile or execute the script.
+    #[error("{input}: {source}")]
+    Lua { input: String, source: mlua::Error },
 
-    /// Configuration error
-    #[error("Configuration error: {0}")]
-    Config(String),
+    /// The script did not return exactly one table.
+    #[error("{input}: expected exactly one returned Lua table, got {actual}")]
+    Return { input: String, actual: String },
 
-    /// Generic error wrapper
-    #[error(transparent)]
-    Other(#[from] anyhow::Error),
+    /// Invalid configuration data or a mismatch with the requested type.
+    #[error("{input}: {source}")]
+    Deserialize {
+        input: String,
+        source: serde_path_to_error::Error<serde::de::value::Error>,
+    },
 }

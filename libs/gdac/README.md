@@ -1,179 +1,75 @@
 # gdac
 
-> "*** **** IT - another config _language_"
+Configure Rust structs with Lua 5.4. Write the schema with Serde, compute values in Lua, and return one table. `gdac` runs the script in a fresh interpreter and returns an owned `T: DeserializeOwned`.
 
-A Rust library for defining serdable structs and configuring them using Lua-based configuration files. gdac bridges the gap between Rust's type safety and Lua's flexibility for configuration management.
+**Only load trusted scripts.** This is executable code, not a sandbox. Scripts can access files, run processes, or loop indefinitely. A fresh interpreter isolates Lua globals, not external side effects.
 
-## Overview
+## Quick start
 
-gdac provides a simple and powerful way to:
-- Define configuration structures using Rust structs with `serde` support
-- Load and parse Lua-based configuration files using `mlua`
-- Seamlessly bridge between Lua and Rust data types
-- Handle errors gracefully with `anyhow` and `thiserror`
-
-## Project Structure
-
-This project is organized as a Cargo workspace:
-
-- **`gdac/`** - The core library providing Lua configuration utilities
-- **`gdac-examples/`** - Example applications demonstrating library usage
-
-## Features
-
-- 🦀 **Type-safe configuration** - Define configs as Rust structs
-- 🌙 **Lua-powered** - Flexible configuration using Lua scripts
-- ⚡ **Zero-copy deserialization** - Efficient data handling with serde
-- 📝 **Comprehensive error handling** - Using anyhow and thiserror
-- 🔍 **Environment-sensitive logging** - Built-in tracing support
-
-## Dependencies
-
-### Library (`gdac`)
-- `anyhow` - Flexible error handling
-- `thiserror` - Custom error types
-- `mlua` - Lua integration (Lua 5.4)
-- `serde` - Serialization/deserialization with derive macros
-
-### Examples (`gdac-examples`)
-- `clap` - Command-line argument parsing with derive macros
-- `tracing` + `tracing-subscriber` - Structured, environment-sensitive logging
-
-## Getting Started
-
-### Prerequisites
-
-- Rust 1.70 or later
-- Cargo
-
-### Building
-
-Build the entire workspace:
-
-```bash
-cargo build
-```
-
-Build in release mode:
-
-```bash
-cargo build --release
-```
-
-### Running Examples
-
-Run the example application:
-
-```bash
-cargo run --bin gdac-example
-```
-
-With verbose logging:
-
-```bash
-cargo run --bin gdac-example -- --verbose
-```
-
-With custom log level using environment variable:
-
-```bash
-RUST_LOG=debug cargo run --bin gdac-example
-```
-
-### Using the Library
-
-Add gdac to your `Cargo.toml`:
+Use a current stable Rust toolchain and a C compiler. `mlua` builds vendored Lua; no system Lua installation is needed. For an application beside this checkout, add:
 
 ```toml
 [dependencies]
-gdac = { path = "path/to/gdac" }
-serde = { version = "1.0", features = ["derive"] }
+gdac = { path = "../gdac/gdac" }
+serde = { version = "1", features = ["derive"] }
 ```
 
-Example usage:
-
 ```rust
-use gdac::prelude::*;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
-#[derive(Debug, Serialize, Deserialize)]
-struct Config {
-    name: String,
-    value: i32,
+#[derive(Deserialize)]
+struct Server {
+    port: u16,
 }
 
 fn main() -> gdac::Result<()> {
-    // Create Lua context
-    let lua = mlua::Lua::new();
-    
-    // Load and execute Lua configuration
-    lua.load(r#"
-        config = {
-            name = "my-app",
-            value = 42
-        }
-    "#).exec()?;
-    
-    // Access configuration
-    let globals = lua.globals();
-    let config: mlua::Table = globals.get("config")?;
-    let name: String = config.get("name")?;
-    
-    println!("Config name: {}", name);
+    let server: Server = gdac::from_str("local base = 8000; return { port = base + 80 }")?;
+    assert_eq!(server.port, 8080);
     Ok(())
 }
 ```
 
-## Logging
+For files, use `gdac::from_file(path)` with the same type annotation. Files must be UTF-8. Lua resolves relative file paths from the process working directory, not the script directory. See [server.rs](gdac/examples/server.rs) and [server.lua](gdac/examples/server.lua).
 
-The example applications use `tracing` for structured logging. Log levels can be controlled via:
+## Lua to Serde
 
-1. **Command-line flag**: `--verbose` for debug output
-2. **Environment variable**: `RUST_LOG=debug|info|warn|error`
+- Use an explicit `return`. Assigning a global named `config`, returning `nil`, returning a scalar, or returning multiple values does not supply one table.
+- Use string keys for structs and maps. Only stored entries count, not fields supplied by `__index`. Serde ignores unknown fields by default; use `#[serde(deny_unknown_fields)]` to catch typos.
+- Use consecutive integer keys starting at 1 for sequences and tuples. Mixed keys, holes, and zero-based indices are errors. An empty table works for either a directly requested map or sequence; when Serde asks to infer the shape, it is a map.
+- `nil` removes a key. Missing `Option` fields become `None`; use `#[serde(default)]` for other optional settings. A trailing `nil` in an array leaves no entry to deserialize.
+- Lua integers, floats, booleans and UTF-8 strings keep their types. For `u16`, use `80`, not `80.0` or `"80"`. Serde checks the integer range.
+- Unit enum variants can use strings; payload variants can use a single-key table. Serde attributes such as `tag`, `rename_all` and `try_from` work on the Rust side.
+- Functions and threads are not configuration data. Tables may be shared, but cycles and nesting beyond 64 tables are rejected.
 
-Example:
+## Failures
 
-```bash
-# Info level (default)
-cargo run --bin gdac-example
+Match `gdac::Error` to distinguish `Read` (path and I/O error), `Lua` (compilation or execution), `Return` (wrong count or type), and `Deserialize` (data or schema). The latter exposes `source.path()` and `source.inner()`. A path such as `ports[1]` points to the **second** element: Serde indices start at zero. Lua syntax and runtime errors can include script lines; schema errors refer to the resulting data, not Lua source lines.
 
-# Debug level via flag
-cargo run --bin gdac-example -- --verbose
+## Run the examples
 
-# Trace level via environment
-RUST_LOG=trace cargo run --bin gdac-example
+From the workspace root:
+
+```sh
+cargo run --example server
+cargo run --example server -- gdac/examples/server.lua
+cargo run --example cluster
+cargo run --example outputs
+cargo run --example validation
+cargo run --example diagnostics
 ```
+
+- `server` loads a file, defaults TLS to false and rejects unknown fields. Replace the path with your own file to try another configuration.
+- `cluster` generates nested worker lists and a label map in Lua.
+- `outputs` selects tagged enum variants with optional rotation settings.
+- `validation` checks a cross-field constraint with `TryFrom`.
+- `diagnostics` handles intentionally invalid scripts and prints the failing field path.
 
 ## Development
 
-### Running Tests
-
-```bash
-cargo test
+```sh
+cargo fmt --all -- --check
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-### Checking Code
-
-```bash
-cargo check
-```
-
-### Formatting
-
-```bash
-cargo fmt
-```
-
-### Linting
-
-```bash
-cargo clippy
-```
-
-## License
-
-MIT
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
+[MIT license](LICENSE)
