@@ -5,7 +5,7 @@ use std::process::{self, Command};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tracing::{debug, error, info, info_span, trace};
-use vs_logging::{init_logging, init_logging_test, InitOptions};
+use vs_logging::{init_logging, init_logging_test, LogArgs};
 
 const SCENARIO: &str = "VS_LOGGING_TEST_SCENARIO";
 
@@ -113,7 +113,7 @@ fn run_in_child(scenario: &str) {
         return;
     }
 
-    let mut options = InitOptions::new("probe");
+    let mut options = LogArgs::new("probe");
     options.stdout_enabled = scenario == "console";
     options.default_filter = "debug";
     let logging = init_logging(options);

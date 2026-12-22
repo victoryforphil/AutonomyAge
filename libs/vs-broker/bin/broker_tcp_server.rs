@@ -11,7 +11,7 @@ use vs_broker::{
     commander::linear::LinearBrokerCommander,
 };
 use vs_data_store::topics::TopicKey;
-use vs_logging::{init_logging, InitOptions};
+use vs_logging::{init_logging, LogArgs};
 use vs_wtf::Timespan;
 #[derive(Parser)]
 struct Args {
@@ -27,7 +27,7 @@ struct Args {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let args = Args::parse();
-    let _logging = init_logging(InitOptions::new("broker-tcp-server"))?;
+    let _logging = init_logging(LogArgs::new("broker-tcp-server"))?;
     let bind_addr = format!("{}:{}", args.address, args.port);
 
     info!("Broker Test TCP Server // Binding to {}", bind_addr);

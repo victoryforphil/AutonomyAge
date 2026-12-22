@@ -1,9 +1,9 @@
 use anyhow::Result;
 use tracing::{debug, error, info, info_span};
-use vs_logging::{init_logging, InitOptions};
+use vs_logging::{init_logging, LogArgs};
 
 fn main() -> Result<()> {
-    let logging = init_logging(InitOptions::new("pretty-example"))?;
+    let logging = init_logging(LogArgs::new("pretty-example"))?;
     info!(path = %logging.path().display(), "Logging to file");
 
     let _session = info_span!("session", id = 42).entered();

@@ -6,7 +6,7 @@ pub(crate) const DEFAULT_FILTER: &str = "info";
 
 /// Settings for one application's process-wide logger.
 #[derive(Clone, Copy, Debug)]
-pub struct InitOptions<'a> {
+pub struct LogArgs<'a> {
     /// Log filename prefix. Use ASCII letters, digits, hyphens, or underscores.
     pub app_name: &'a str,
     /// A tracing filter used when neither environment override is valid.
@@ -15,7 +15,7 @@ pub struct InitOptions<'a> {
     pub stdout_enabled: bool,
 }
 
-impl<'a> InitOptions<'a> {
+impl<'a> LogArgs<'a> {
     /// Log to both the console and a file at `info` level by default.
     pub fn new(app_name: &'a str) -> Self {
         Self {

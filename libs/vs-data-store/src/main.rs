@@ -3,7 +3,7 @@ use log::info;
 #[allow(unused_variables)]
 use serde::{Deserialize, Serialize};
 use vs_data_store::{database::Datastore, topics::TopicKey};
-use vs_logging::{init_logging, InitOptions};
+use vs_logging::{init_logging, LogArgs};
 use vs_wtf::Timepoint;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -39,7 +39,7 @@ impl Default for Pose {
 }
 
 fn main() -> anyhow::Result<()> {
-    let _logging = init_logging(InitOptions::new("vs-data-store"))?;
+    let _logging = init_logging(LogArgs::new("vs-data-store"))?;
 
     let uav_state = UAVState::default();
     let mut data_store = Datastore::new();

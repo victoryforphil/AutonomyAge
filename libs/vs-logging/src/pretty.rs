@@ -1,3 +1,22 @@
+//! Human-readable console formatting. The file layer uses tracing's own formatter.
+//!
+//! The scope names the innermost event span, or the last two components of the
+//! event target when there is no span. Normal events put structured fields after
+//! the message; errors put the message, fields, and guidance on separate lines.
+//! On errors, use `hint` or `guidance` for text that helps the reader act.
+//!
+//! ```text
+//! [INFO ] session // Client connected (peer=127.0.0.1)
+//! [ERROR] session
+//!         │ Request timed out
+//!         │ hint: Check the service address
+//!         └─
+//! ```
+//!
+//! The subscriber decides whether badges may use ANSI color. Newlines in event
+//! text are indented; other control characters are escaped so event content
+//! cannot inject terminal control sequences.
+
 use std::fmt::{self, Write};
 
 use tracing::field::{Field, Visit};

@@ -6,13 +6,13 @@ use anyhow::{anyhow, Context, Result};
 use tracing::Subscriber;
 use tracing_subscriber::{fmt, layer::SubscriberExt, registry};
 
-use crate::config::{env_filter, InitOptions, DEFAULT_FILTER};
+use crate::config::{env_filter, LogArgs, DEFAULT_FILTER};
 use crate::file::{open_log, LoggingGuard};
 use crate::pretty::PrettyFormat;
 
 /// Install process-wide logging. Call once, before other subscriber or logger setup.
 /// Hold the returned guard in the entrypoint until all logging is finished.
-pub fn init_logging(options: InitOptions<'_>) -> Result<LoggingGuard> {
+pub fn init_logging(options: LogArgs<'_>) -> Result<LoggingGuard> {
     let (writer, guard) = open_log(options.app_name)?;
     let stdout = options.stdout_enabled.then(|| {
         fmt::layer()

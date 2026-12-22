@@ -15,9 +15,11 @@ use the `log` facade.
 
 ## Output and filters
 
-- Console: readable level badges, span or target, and named fields. Multiline
-  errors can include a `hint` or `guidance`. Color requires a terminal and is
-  disabled by `NO_COLOR`. Set `InitOptions::stdout_enabled` to `false` for TUIs.
+- Console: a padded level badge, innermost span (or shortened event target),
+  and a message with named fields. Errors present the message, fields, and any
+  `hint` or `guidance` in a panel. The [formatter module](../../libs/vs-logging/src/pretty.rs)
+  shows both layouts. Only badges are colored, and only on a terminal without
+  `NO_COLOR`. Set `LogArgs::stdout_enabled` to `false` for TUIs.
 - File: timestamps and diagnostic metadata without ANSI. By default, files are
   named `<app>-<unix-ms>-<pid>.log` under `vs-dir`'s `.vs/logs` directory. Set
   `VS_DIR_BASE` to change the directory **base**, or `VS_LOG` to append to an
@@ -28,7 +30,7 @@ use the `log` facade.
 
 ## Setup and shutdown
 
-Call `init_logging(InitOptions::new("app-name"))` once at the binary entrypoint,
+Call `init_logging(LogArgs::new("app-name"))` once at the binary entrypoint,
 not from libraries. The returned guard exposes the file path and must stay alive
 until the application finishes emitting events. Normal guard drop drains the
 file worker; an abrupt exit can lose buffered output. A full queue applies

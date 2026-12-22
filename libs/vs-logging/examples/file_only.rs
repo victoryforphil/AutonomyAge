@@ -1,9 +1,9 @@
 use anyhow::Result;
 use tracing::info;
-use vs_logging::{init_logging, InitOptions};
+use vs_logging::{init_logging, LogArgs};
 
 fn main() -> Result<()> {
-    let mut options = InitOptions::new("file-only-example");
+    let mut options = LogArgs::new("file-only-example");
     options.stdout_enabled = false;
     let logging = init_logging(options)?;
 
