@@ -21,6 +21,6 @@ mod load;
 pub mod prelude;
 
 pub use error::{Error, Result};
-pub use load::{from_file, from_str};
+pub use load::{from_file, from_file_with, from_str, from_str_with};
 pub use mlua;
 pub use serde;

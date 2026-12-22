@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, error::Error as _, io, path::Path};
 
-use gdac::{from_file, from_str, Error};
+use gdac::{from_file, from_file_with, from_str, from_str_with, mlua, Error};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -28,6 +28,58 @@ fn evaluates_scripts_in_isolated_states() -> gdac::Result<()> {
         }
     );
     Ok(())
+}
+
+#[test]
+fn loads_values_from_rust_userdata() -> gdac::Result<()> {
+    struct Defaults(u16);
+
+    impl mlua::UserData for Defaults {
+        fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
+            methods.add_method("port", |_, defaults, offset: u16| {
+                defaults
+                    .0
+                    .checked_add(offset)
+                    .ok_or_else(|| mlua::Error::runtime("port out of range"))
+            });
+        }
+    }
+
+    let setup = |lua: &mlua::Lua| lua.globals().set("defaults", Defaults(8000));
+    let server: Server = from_str_with("return { port = defaults:port(80) }", setup)?;
+    assert_eq!(server.port, 8080);
+
+    let server: Server = from_str("return { port = defaults and defaults:port() or 443 }")?;
+    assert_eq!(server.port, 443);
+
+    let err = from_str_with::<Server>("return { port = defaults:port(60000) }", setup).unwrap_err();
+    assert!(matches!(err, Error::Lua { .. }));
+    assert!(err.to_string().contains("port out of range"));
+
+    assert!(matches!(
+        from_str_with::<Server>("return defaults", setup),
+        Err(Error::Return { .. })
+    ));
+    let err = from_str_with::<Server>("return { port = defaults }", setup).unwrap_err();
+    let Error::Deserialize { source, .. } = err else {
+        panic!("{err}")
+    };
+    assert_eq!(source.path().to_string(), "port");
+    assert!(source.inner().to_string().contains("userdata"));
+    Ok(())
+}
+
+#[test]
+fn reports_setup_failures_with_input_context() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/server.lua");
+    let err =
+        from_file_with::<Server>(&path, |_| Err(mlua::Error::runtime("defaults unavailable")))
+            .unwrap_err();
+    let Error::Setup { input, source } = err else {
+        panic!("{err}")
+    };
+    assert_eq!(input, path.to_string_lossy());
+    assert!(source.to_string().contains("defaults unavailable"));
 }
 
 #[test]

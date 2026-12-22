@@ -1,4 +1,4 @@
-//! Failures at the file, script, and schema boundaries.
+//! Failures at the file, interpreter setup, script, and schema boundaries.
 
 use std::{io, path::PathBuf};
 
@@ -13,6 +13,10 @@ pub enum Error {
     /// The file could not be read as UTF-8.
     #[error("cannot read {}: {source}", path.display())]
     Read { path: PathBuf, source: io::Error },
+
+    /// The caller failed to configure the interpreter.
+    #[error("{input}: Lua setup failed: {source}")]
+    Setup { input: String, source: mlua::Error },
 
     /// Lua failed to compile or execute the script.
     #[error("{input}: {source}")]
