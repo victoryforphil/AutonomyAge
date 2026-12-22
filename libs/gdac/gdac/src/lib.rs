@@ -25,7 +25,7 @@ mod load;
 pub mod prelude;
 
 #[cfg(feature = "config")]
-pub use config::{Config, ConfigBuilder, ConfigError};
+pub use config::{default_config_path, parse, parse_with_file, Config, ConfigBuilder, ConfigError};
 #[cfg(feature = "config")]
 #[doc(hidden)]
 pub use config::{Field, ValueKind};

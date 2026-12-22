@@ -1,26 +1,26 @@
+// mlua's registration macros expand an inventory cfg for QNX on other targets.
+#![allow(unexpected_cfgs)]
+
 use std::path::Path;
 
 use serde::Deserialize;
 
-use gdac::mlua::{self, UserData, UserDataFields, UserDataMethods};
+use gdac::mlua;
 
+#[derive(mlua::UserData)]
 struct Defaults {
+    #[lua(get)]
     host: &'static str,
+    #[lua(skip)]
     base_port: u16,
 }
 
-impl UserData for Defaults {
-    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("host", |_, defaults| Ok(defaults.host));
-    }
-
-    fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("port", |_, defaults, offset: u16| {
-            defaults
-                .base_port
-                .checked_add(offset)
-                .ok_or_else(|| mlua::Error::runtime("requested port exceeds u16 range"))
-        });
+#[mlua::userdata_impl]
+impl Defaults {
+    fn port(&self, offset: u16) -> mlua::Result<u16> {
+        self.base_port
+            .checked_add(offset)
+            .ok_or_else(|| mlua::Error::runtime("requested port exceeds u16 range"))
     }
 }
 

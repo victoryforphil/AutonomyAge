@@ -90,8 +90,9 @@ fn parses_without_lua_and_names_invalid_sources() -> Result<(), ConfigError> {
 #[test]
 fn shows_help_before_reading_lua_or_running_setup() {
     let error = Server::builder()
-        .lua_file("missing.lua")
+        .discover_lua_file()
         .args(["server", "--help"])
+        .env([("APP_CONFIG", "missing.lua")])
         .setup(|_| panic!("help must not run setup"))
         .try_parse()
         .unwrap_err();
@@ -100,6 +101,24 @@ fn shows_help_before_reading_lua_or_running_setup() {
     };
     assert_eq!(help.kind(), clap::error::ErrorKind::DisplayHelp);
     assert!(help.to_string().contains("APP_LISTEN_PORT"));
+}
+
+#[test]
+fn discovers_config_from_the_app_environment() -> Result<(), ConfigError> {
+    let config = Server::builder()
+        .discover_lua_file()
+        .args(["server"])
+        .env([("APP_CONFIG", server_file())])
+        .try_parse()?;
+    assert_eq!(config.listen_port, 8080);
+
+    let config = Server::builder()
+        .lua_file(server_file())
+        .args(["server"])
+        .env([("APP_CONFIG", "missing.lua")])
+        .try_parse()?;
+    assert_eq!(config.listen_port, 8080);
+    Ok(())
 }
 
 #[derive(Config, Deserialize, Debug)]

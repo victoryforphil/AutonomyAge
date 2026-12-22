@@ -53,16 +53,14 @@ fn expand_config(args: Tokens, item: DeriveInput) -> Result<Tokens> {
 fn expand_derive(item: &DeriveInput) -> Result<Tokens> {
     let gdac = gdac_path()?;
     let ident = &item.ident;
-    let Data::Struct(data) = &item.data else {
+    let Data::Struct(syn::DataStruct {
+        fields: Fields::Named(fields),
+        ..
+    }) = &item.data
+    else {
         return Err(Error::new_spanned(
             ident,
             "GDAC Config requires a struct with named fields",
-        ));
-    };
-    let Fields::Named(fields) = &data.fields else {
-        return Err(Error::new_spanned(
-            ident,
-            "GDAC Config requires named fields",
         ));
     };
     let name = ident.unraw().to_string().to_kebab_case();
@@ -94,6 +92,7 @@ fn expand_derive(item: &DeriveInput) -> Result<Tokens> {
         }
     }
     let mut generics = item.generics.clone();
+    let config_env = format!("{prefix}CONFIG");
     generics
         .make_where_clause()
         .predicates
@@ -103,6 +102,7 @@ fn expand_derive(item: &DeriveInput) -> Result<Tokens> {
         impl #impl_generics #gdac::Config for #ident #ty_generics #where_clause {
             const NAME: &'static str = #name;
             const ABOUT: &'static str = #about;
+            const CONFIG_ENV: &'static str = #config_env;
             const FIELDS: &'static [#gdac::Field] = &[#(#metadata),*];
         }
     })
@@ -178,16 +178,14 @@ fn serde_attrs(attrs: &[Attribute]) -> Result<Vec<Meta>> {
 }
 
 fn string_value(meta: &Meta, key: &str) -> Option<String> {
-    if let Meta::NameValue(value) = meta {
-        if value.path.is_ident(key) {
-            if let Expr::Lit(expr) = &value.value {
-                if let Lit::Str(text) = &expr.lit {
-                    return Some(text.value());
-                }
-            }
-        }
-    }
-    None
+    let value = meta.require_name_value().ok()?;
+    let Expr::Lit(expr) = &value.value else {
+        return None;
+    };
+    let Lit::Str(text) = &expr.lit else {
+        return None;
+    };
+    value.path.is_ident(key).then(|| text.value())
 }
 
 fn serde_name(attrs: &[Meta], key: &str) -> Result<Option<String>> {
@@ -208,12 +206,12 @@ fn serde_name(attrs: &[Meta], key: &str) -> Result<Option<String>> {
 }
 
 fn rename_field(name: &str, rule: Option<&str>) -> String {
-    let mut result = String::new();
     match rule {
         Some("UPPERCASE" | "SCREAMING_SNAKE_CASE") => name.to_ascii_uppercase(),
         Some("kebab-case") => name.replace('_', "-"),
         Some("SCREAMING-KEBAB-CASE") => name.replace('_', "-").to_ascii_uppercase(),
         Some(rule @ ("PascalCase" | "camelCase")) => {
+            let mut result = String::new();
             let mut uppercase = rule == "PascalCase";
             for c in name.chars() {
                 if c == '_' {
