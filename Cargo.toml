@@ -1,3 +1,8 @@
 [workspace]
-members = [ "libs/vs-data-store", "libs/vs-wtf", "libs/vs-broker", "libs/vs-dir"]
-
+members = [
+    "labs/lab-zenoh-poc",
+    "libs/vs-data-store",
+    "libs/vs-wtf",
+    "libs/vs-broker",
+    "libs/vs-dir",
+]
