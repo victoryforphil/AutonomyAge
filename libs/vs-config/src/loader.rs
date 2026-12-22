@@ -4,6 +4,8 @@ use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use clap::ArgMatches;
+
 use crate::cli::{self, Env, Input};
 use crate::de::DeError;
 use crate::error::{Error, Origin, Result};
@@ -122,7 +124,19 @@ impl<'a, C: Config> Loader<'a, C> {
 
     /// Load settings and return any failure. A `--help` request arrives as
     /// [`Error::Cli`]. [`Error::exit`] handles it like [`Self::load`].
-    pub fn try_load(mut self) -> Result<C> {
+    pub fn try_load(self) -> Result<C> {
+        self.try_load_with_matches().map(|(config, _)| config)
+    }
+
+    /// Load settings and keep the matched CLI command for command routing.
+    /// The settings hold the layered values. Matches reflect the parsed CLI.
+    pub fn load_with_matches(self) -> (C, ArgMatches) {
+        self.try_load_with_matches()
+            .unwrap_or_else(|error| error.exit())
+    }
+
+    /// Load settings and keep the matched CLI command, returning errors to the caller.
+    pub fn try_load_with_matches(mut self) -> Result<(C, ArgMatches)> {
         let args = self.args.take().unwrap_or_else(|| env::args_os().collect());
         let env = self.env.take().unwrap_or_else(|| env::vars_os().collect());
 
@@ -139,7 +153,8 @@ impl<'a, C: Config> Loader<'a, C> {
         };
         let mut document = self.read_files(&files)?;
         cli::overlay(&mut document, &inputs, &env, &matches)?;
-        finish(document, &inputs)
+        let config = finish(document, &inputs)?;
+        Ok((config, matches))
     }
 
     fn read_files(&self, paths: &[PathBuf]) -> Result<Node> {

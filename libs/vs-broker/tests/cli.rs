@@ -34,3 +34,34 @@ fn tcp_binaries_keep_cli_options_and_report_invalid_env_values() {
         assert!(output.contains(port_env), "{output}");
     }
 }
+
+#[test]
+fn zenoh_binaries_keep_cli_options_and_validate_timeout_overrides() {
+    for (binary, timeout_env) in [
+        (
+            env!("CARGO_BIN_EXE_broker_zenoh_client"),
+            "BROKER_ZENOH_CLIENT_MATCH_TIMEOUT_SECS",
+        ),
+        (
+            env!("CARGO_BIN_EXE_broker_zenoh_server"),
+            "BROKER_ZENOH_SERVER_MATCH_TIMEOUT_SECS",
+        ),
+    ] {
+        let help = Command::new(binary).arg("--help").output().unwrap();
+        assert!(help.status.success());
+        let output = String::from_utf8_lossy(&help.stdout);
+        for option in [
+            "--node-id",
+            "--key-prefix",
+            "--endpoint",
+            "--match-timeout-secs",
+        ] {
+            assert!(output.contains(option), "{option} missing from: {output}");
+        }
+
+        let invalid = Command::new(binary).env(timeout_env, "0").output().unwrap();
+        assert_eq!(invalid.status.code(), Some(2));
+        let output = String::from_utf8_lossy(&invalid.stderr);
+        assert!(output.contains(timeout_env), "{output}");
+    }
+}

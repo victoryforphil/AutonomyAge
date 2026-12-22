@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "labs/lab-zenoh-poc",
     "libs/vs-data-store",
     "libs/vs-wtf",
     "libs/vs-broker",
@@ -8,4 +9,3 @@ members = [
     "libs/vs-config",
     "libs/vs-config/derive",
 ]
-
