@@ -1,10 +1,10 @@
 use std::{
+    num::NonZeroU64,
     sync::{Arc, Mutex},
     time::Duration,
 };
 
 use anyhow::Result;
-use clap::Parser;
 use tokio::time::sleep;
 use tracing::info;
 use vs_broker::{
@@ -20,24 +20,23 @@ use vs_data_store::{database::view::DataView, topics::TopicKey};
 use vs_logging::{init_logging, LogArgs};
 use vs_wtf::Timespan;
 
-#[derive(Parser)]
-#[command(about = "Run a talker task on a remote Zenoh broker node")]
-struct Args {
+/// Run a talker task on a remote Zenoh broker node.
+#[vs_config::config]
+struct BrokerZenohClientArgs {
     /// Node ID shared by the broker and node.
-    #[arg(long, default_value_t = 1)]
+    #[vs_config::field(default = 1)]
     node_id: NodeID,
 
     /// Zenoh key prefix shared by the broker and node.
-    #[arg(long, default_value = "vs-broker/v1/dev")]
+    #[vs_config::field(default = "vs-broker/v1/dev")]
     key_prefix: String,
 
     /// TCP endpoint to connect to. Omit for multicast discovery.
-    #[arg(long)]
     endpoint: Option<String>,
 
     /// Seconds to wait for a matching broker subscription.
-    #[arg(long, default_value_t = 30, value_parser = clap::value_parser!(u64).range(1..))]
-    match_timeout_secs: u64,
+    #[vs_config::field(default = "30")]
+    match_timeout_secs: NonZeroU64,
 }
 
 struct Talker(TaskTicker);
@@ -60,12 +59,12 @@ impl BrokerTask for Talker {
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let args = Args::parse();
+    let args: BrokerZenohClientArgs = vs_config::parse();
     let _logging = init_logging(LogArgs::new("broker-zenoh-client"))?;
     let node_id = args.node_id;
     let mut config = ZenohBrokerConfig::new(ZenohBrokerRole::Node { node_id }, args.key_prefix);
     config.connect_endpoints.extend(args.endpoint);
-    config.match_timeout = Duration::from_secs(args.match_timeout_secs);
+    config.match_timeout = Duration::from_secs(args.match_timeout_secs.get());
     info!(node_id, key_prefix = %config.key_prefix, "Opening Zenoh talker");
     let adapter = ZenohBrokerAdapter::new(config).await?;
     let mut node = BrokerNode::new(

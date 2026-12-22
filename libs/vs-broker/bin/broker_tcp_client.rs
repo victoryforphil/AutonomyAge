@@ -3,7 +3,6 @@ use std::{
     time::Duration,
 };
 
-use clap::Parser;
 use log::info;
 
 use vs_broker::{
@@ -14,20 +13,20 @@ use vs_broker::{
 use vs_data_store::topics::TopicKey;
 use vs_logging::{init_logging, LogArgs};
 
-#[derive(Parser)]
-struct Args {
+#[vs_config::config]
+struct BrokerTcpClientArgs {
     /// IP address to connect to
-    #[arg(short, long, default_value = "127.0.0.1")]
+    #[vs_config::field(short, default = "127.0.0.1")]
     address: String,
 
     /// Port to connect to
-    #[arg(short, long, default_value = "3000")]
+    #[vs_config::field(short, default = 3000)]
     port: u16,
 }
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let args = Args::parse();
+    let args: BrokerTcpClientArgs = vs_config::parse();
     let _logging = init_logging(LogArgs::new("broker-tcp-client"))?;
     let connect_addr = format!("{}:{}", args.address, args.port);
 

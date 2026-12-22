@@ -5,7 +5,6 @@ use std::{
 
 use log::{info, warn};
 
-use clap::Parser;
 use vs_broker::{
     adapters::tcp::tcp_server::TcpBrokerServer, broker::Broker,
     commander::linear::LinearBrokerCommander,
@@ -13,20 +12,21 @@ use vs_broker::{
 use vs_data_store::topics::TopicKey;
 use vs_logging::{init_logging, LogArgs};
 use vs_wtf::Timespan;
-#[derive(Parser)]
-struct Args {
+
+#[vs_config::config]
+struct BrokerTcpServerArgs {
     /// IP address to bind to
-    #[arg(short, long, default_value = "0.0.0.0")]
+    #[vs_config::field(short, default = "0.0.0.0")]
     address: String,
 
     /// Port to listen on
-    #[arg(short, long, default_value = "3000")]
+    #[vs_config::field(short, default = 3000)]
     port: u16,
 }
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let args = Args::parse();
+    let args: BrokerTcpServerArgs = vs_config::parse();
     let _logging = init_logging(LogArgs::new("broker-tcp-server"))?;
     let bind_addr = format!("{}:{}", args.address, args.port);
 
@@ -36,8 +36,7 @@ async fn main() -> anyhow::Result<()> {
     let mut broker = Broker::new(LinearBrokerCommander::new());
     broker.add_adapter(Arc::new(tokio::sync::Mutex::new(server)));
     // Create channel adapter pair for local node
-    let (adapter_a, adapter_b) =
-        vs_broker::adapters::channel::ChannelBrokerAdapter::new_pair();
+    let (adapter_a, adapter_b) = vs_broker::adapters::channel::ChannelBrokerAdapter::new_pair();
     broker.add_adapter(adapter_a);
 
     // Create local node

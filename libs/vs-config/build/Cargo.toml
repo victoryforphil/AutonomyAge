@@ -1,0 +1,13 @@
+[package]
+name = "vs-config-build"
+version = "0.0.1"
+edition = "2021"
+description = "Build-time Protobuf support for vs-config."
+
+[dependencies]
+anyhow = "1.0.104"
+prost-build = { version = "0.14.6", default-features = false }
+protox = "0.10.0"
+
+[dev-dependencies]
+tempfile = "3"

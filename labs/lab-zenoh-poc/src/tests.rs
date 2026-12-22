@@ -7,7 +7,34 @@ use vs_data_store::primitives::Primitives;
 use vs_logging::init_logging_test;
 use zenoh::Config;
 
+use super::args::Args;
 use super::{receive_once, send_tick};
+
+#[test]
+fn startup_settings_and_subcommand_options_work_together() {
+    let (args, matches): (Args, _) = vs_config::Loader::new()
+        .args([
+            "lab-zenoh-poc",
+            "send",
+            "--key",
+            "my/key",
+            "--topic",
+            "my/topic",
+        ])
+        .env([
+            ("LAB_ZENOH_POC_KEY", "ignored"),
+            ("LAB_ZENOH_POC_TIMEOUT_SECS", "7"),
+        ])
+        .try_load_with_matches()
+        .unwrap();
+    assert_eq!(args.key, "my/key");
+    assert_eq!(args.timeout_secs, 7);
+    let send = matches.subcommand_matches("send").unwrap();
+    assert_eq!(
+        send.get_one::<String>("topic").map(String::as_str),
+        Some("my/topic")
+    );
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn task_ticker_output_round_trips_through_zenoh() -> Result<()> {

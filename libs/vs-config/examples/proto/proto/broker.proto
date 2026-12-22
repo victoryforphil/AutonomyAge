@@ -1,0 +1,31 @@
+syntax = "proto2";
+
+package broker;
+
+import "vs_config.proto";
+
+// Run a message broker.
+message BrokerConfig {
+  // Name shown to connected clients.
+  required string name = 1;
+  required ListenConfig listen = 2;
+  // Topic to create at startup. Repeat the flag for more.
+  repeated string topics = 3;
+  // Directory for message logs. Logging is off when unset.
+  optional string log_dir = 4;
+  // Keep the last message of each topic.
+  required bool retain = 5 [default = true];
+  // Print each delivered message.
+  required bool verbose = 6 [default = false];
+  // Seconds between flushes.
+  required double flush_secs = 7 [default = 0.5];
+}
+
+message ListenConfig {
+  option (vs_config.config).validate = "ListenConfig::check";
+
+  // Address to listen on.
+  required string address = 1 [default = "127.0.0.1", (vs_config.field).short = "a"];
+  // TCP port to listen on, from 1 to 65535.
+  required uint32 port = 2 [default = 7000, (vs_config.field).short = "p"];
+}

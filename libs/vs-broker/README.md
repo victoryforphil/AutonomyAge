@@ -6,6 +6,16 @@ definitions, and TCP, channel, and Zenoh adapters, built on `vs-data-store` and
 
 Part of the [Victory Suite](../) workspace (under `libs/`).
 
+## TCP binaries
+
+`broker_tcp_server` and `broker_tcp_client` accept `-a` / `--address` and
+`-p` / `--port`. The server binds to `0.0.0.0:3000` by default and the client
+connects to `127.0.0.1:3000`. Use `--help` to see all options.
+
+Set `BROKER_TCP_SERVER_ADDRESS` and `BROKER_TCP_SERVER_PORT` for the server, or
+`BROKER_TCP_CLIENT_ADDRESS` and `BROKER_TCP_CLIENT_PORT` for the client.
+Command-line flags take precedence.
+
 ## Zenoh talker and listener
 
 Run these commands from the workspace root in separate terminals. The server
@@ -39,6 +49,10 @@ Each terminal logs its role and the incrementing `test/topic/a` value through
 
 Each broker adapter serves one configured node. `ZenohBrokerConfig` exposes
 `queue_capacity`, `match_timeout`, and `match_poll_interval`.
+
+The same startup fields are available as environment variables with the
+`BROKER_ZENOH_SERVER_` or `BROKER_ZENOH_CLIENT_` prefix. For example, set
+`BROKER_ZENOH_CLIENT_MATCH_TIMEOUT_SECS` to change the client's timeout.
 
 ## Admin protocol generation
 

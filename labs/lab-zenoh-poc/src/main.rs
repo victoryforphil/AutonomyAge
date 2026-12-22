@@ -6,7 +6,6 @@ mod tests;
 use std::time::Duration;
 
 use anyhow::{Context, Error, Result};
-use clap::Parser;
 use tokio::time::{sleep, timeout};
 use tracing::{debug, info};
 use vs_broker::{
@@ -22,26 +21,28 @@ use crate::args::{Args, Command};
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let args = Args::parse();
+    let (args, command) = args::parse()?;
     let logging = init_logging(LogArgs::new("lab-zenoh-poc"))?;
     debug!(path = %logging.path().display(), "Writing lab logs");
 
     let wait = Duration::from_secs(args.timeout_secs);
-    timeout(wait, exchange(&args)).await.with_context(|| {
-        format!(
-            "timed out after {}s using {} with key {}",
-            args.timeout_secs,
-            args.endpoint.as_deref().unwrap_or("multicast discovery"),
-            args.key
-        )
-    })?
+    timeout(wait, exchange(&args, &command))
+        .await
+        .with_context(|| {
+            format!(
+                "timed out after {}s using {} with key {}",
+                args.timeout_secs,
+                args.endpoint.as_deref().unwrap_or("multicast discovery"),
+                args.key
+            )
+        })?
 }
 
-async fn exchange(args: &Args) -> Result<()> {
+async fn exchange(args: &Args, command: &Command) -> Result<()> {
     let mut config = serde_json::json!({ "mode": "peer" });
     if let Some(endpoint) = &args.endpoint {
         let endpoints = std::slice::from_ref(endpoint);
-        let (listen, connect) = match &args.command {
+        let (listen, connect) = match command {
             Command::Recv => (endpoints, &[][..]),
             Command::Send { .. } => (&[][..], endpoints),
         };
@@ -62,7 +63,7 @@ async fn exchange(args: &Args) -> Result<()> {
         .with_context(|| format!("could not open Zenoh peer using {connection}"))?;
     debug!(peer = %session.zid(), "Zenoh session opened");
 
-    match &args.command {
+    match command {
         Command::Recv => {
             let message = receive_once(&session, &args.key).await?;
             info!(payload = ?message, "Received broker message");
