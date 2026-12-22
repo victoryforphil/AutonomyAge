@@ -3,7 +3,9 @@ use log::info;
 #[allow(unused_variables)]
 use serde::{Deserialize, Serialize};
 use vs_data_store::{database::Datastore, topics::TopicKey};
+use vs_logging::{init_logging, LogArgs};
 use vs_wtf::Timepoint;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename = "uav_state")]
 #[derive(Default)]
@@ -36,8 +38,8 @@ impl Default for Pose {
     }
 }
 
-fn main() {
-    env_logger::init();
+fn main() -> anyhow::Result<()> {
+    let _logging = init_logging(LogArgs::new("vs-data-store"))?;
 
     let uav_state = UAVState::default();
     let mut data_store = Datastore::new();
@@ -57,30 +59,5 @@ fn main() {
 
     info!("Last value: {:?}", last_value);
     info!("Saved Keys: {:#?}", data_store.get_all_display_names());
-
-    /*
-    [2024-10-14T08:50:38Z INFO  vs_data_store] Saved Keys: {
-        "main/uav_state",
-        "main/uav_state/acceleration/pose",
-        "main/uav_state/acceleration/pose/pitch",
-        "main/uav_state/acceleration/pose/roll",
-        "main/uav_state/acceleration/pose/x",
-        "main/uav_state/acceleration/pose/y",
-        "main/uav_state/acceleration/pose/yaw",
-        "main/uav_state/acceleration/pose/z",
-        "main/uav_state/position/pose",
-        "main/uav_state/position/pose/pitch",
-        "main/uav_state/position/pose/roll",
-        "main/uav_state/position/pose/x",
-        "main/uav_state/position/pose/y",
-        "main/uav_state/position/pose/yaw",
-        "main/uav_state/position/pose/z",
-        "main/uav_state/velocity/pose",
-        "main/uav_state/velocity/pose/pitch",
-        "main/uav_state/velocity/pose/roll",
-        "main/uav_state/velocity/pose/x",
-        "main/uav_state/velocity/pose/y",
-        "main/uav_state/velocity/pose/yaw",
-        "main/uav_state/velocity/pose/z",
-    } */
+    Ok(())
 }

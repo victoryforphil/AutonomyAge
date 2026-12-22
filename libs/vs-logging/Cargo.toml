@@ -1,0 +1,19 @@
+[package]
+name = "vs-logging"
+version = "0.0.1"
+edition = "2021"
+
+[features]
+default = ["log"]
+log = ["dep:tracing-log", "tracing-subscriber/tracing-log"]
+
+[dependencies]
+anyhow = "1.0.104"
+tracing = "0.1.44"
+tracing-appender = "0.2.3"
+tracing-log = { version = "0.2.0", optional = true }
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["ansi", "env-filter", "fmt"] }
+vs-dir = { path = "../vs-dir" }
+
+[dev-dependencies]
+log = "0.4.34"

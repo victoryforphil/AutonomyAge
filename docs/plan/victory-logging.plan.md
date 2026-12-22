@@ -11,6 +11,9 @@ tags:
 
 # Victory Logging — Updated Plan
 
+The implemented API, examples, and decisions are in
+[Victory Logging](../designs/victory-logging.design.md). This plan is historical.
+
 > **Status: research complete, decisions resolved.** This is an advance of
 > `docs/plan/victory-logging.plan.md` (PR #36). It resolves the three open
 > questions (crate name, facade, guard lifetime), fixes the test-init design,

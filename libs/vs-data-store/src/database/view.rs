@@ -326,7 +326,7 @@ mod tests {
     }
     #[test]
     pub fn test_datastore_view() {
-        sensible_env_logger::safe_init!();
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
 
         let mut datastore = Datastore::new();
         let topic_a: TopicKey = "/test/a".into();

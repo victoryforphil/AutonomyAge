@@ -19,9 +19,10 @@ mod tests {
         node::{info::BrokerNodeInfo, BrokerNode},
         task::example::task_ticker::TaskTicker,
     };
-    use test_env_log::test;
+
     #[test]
     fn int_single_task_single_node() {
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
         let (adapter_a, adapter_b) = ChannelBrokerAdapter::new_pair();
         let mut broker = Broker::new(LinearBrokerCommander::new());
         broker.add_adapter(adapter_a);

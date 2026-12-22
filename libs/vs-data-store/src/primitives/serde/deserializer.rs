@@ -647,7 +647,7 @@ mod tests {
 
     #[test]
     fn test_deserialize_primitives() {
-        sensible_env_logger::safe_init!();
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
         let mut flat_map = HashMap::new();
         flat_map.insert(
             TopicKey::from_str("/_type").handle(),
