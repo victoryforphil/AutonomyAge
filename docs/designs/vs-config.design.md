@@ -82,12 +82,25 @@ The public builder lets applications depend on `vs-config` alone. GDAC's
 API to inspect file selection. `vs-config` takes the startup interface and
 precedence lessons from GDAC while keeping those implementation choices local.
 
+## Protobuf schemas
+
+Applications with a shared schema can add `vs-config-build` as a build
+dependency and call `vs_config_build::compile_proto("proto/broker.proto")`.
+It reads comments, defaults, and typed options from the schema and emits
+ordinary Rust structs with `vs-config` attributes. The compiler is bundled
+through `protox`; the generated types use Prost. CLI and env remain the default
+for the example, and the Lua demo enables its parser explicitly.
+See the [build helper](../../libs/vs-config/build/README.md) and
+[GDAC experiment](https://github.com/victoryforphil/gdac/pull/4).
+
 ## Integration
 
-Migrate the broker TCP client and server on `main`, keeping `-a`, `-p`,
-`--address`, `--port`, and their current defaults. Those programs gain
-environment overrides. Library-specific settings such as `vs-dir`'s directory
-policy stay with their owning crate.
+The broker TCP binaries preserve `-a`, `-p`, `--address`, `--port`, and their
+defaults. The Zenoh broker demos also use `vs-config` and retain their flags
+and positive timeout requirement. The Zenoh lab loads its shared settings
+through the same path and uses the loader's Clap matches to route `send` and
+`recv`. These programs gain environment overrides. Directory and logging
+policy stay with their owning crates.
 
 The [hello example](../../libs/vs-config/examples/hello.rs) shows the minimal
 parser. The [layered example](../../libs/vs-config/examples/layered/main.rs)

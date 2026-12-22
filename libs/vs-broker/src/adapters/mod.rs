@@ -14,6 +14,7 @@ use crate::{broker::time::BrokerTime, task::config::BrokerTaskConfig};
 pub mod channel;
 pub mod mock;
 pub mod tcp;
+pub mod zenoh;
 pub type BrokerAdapterHandle = Arc<Mutex<dyn BrokerAdapter>>;
 
 #[derive(thiserror::Error, Debug)]

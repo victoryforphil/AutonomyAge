@@ -23,13 +23,13 @@ lossless conversions between unit scales.
 
 ### vs-data-store
 The datastore. Bucketed, typed primitives with a topic/key model, retention,
-serialization (`rmp-serde`, `bincode`), and a TCP listener. Exposes a CLI (`main`)
+serialization (`rmp-serde`, `bincode`), and a TCP listener. Includes a demo (`main`)
 and benchmarks (`divan`).
 
 ### vs-broker
 The broker. Builds on `vs-data-store` + `vs-wtf` to provide a broker node,
-commanders, task definitions, and TCP/channel adapters. Ships two binaries:
-`broker_tcp_server` and `broker_tcp_client`.
+commanders, task definitions, and TCP, channel, and Zenoh adapters. Includes
+TCP and Zenoh client/server demos.
 
 ### vs-config
 
@@ -37,6 +37,7 @@ Define startup settings in one Rust struct. Load flags and environment variables
 by default, and enable JSON, YAML, or Lua for file-based settings.
 See the [quick start](libs/vs-config/README.md) and
 [design](docs/designs/vs-config.design.md).
+For shared Protobuf schemas, use the [build helper](libs/vs-config/build/README.md).
 
 ## Building
 

@@ -4,9 +4,9 @@ type: task
 key: vs-config
 branch: vfp/agent/feature/vs-config
 pr: https://github.com/victoryforphil/AutonomyAge/pull/61
-desc: Add typed startup configuration and migrate the broker TCP CLIs.
-status: active
-update: Crate, examples, and TCP migration verified. Protobuf build helper under review.
+desc: Add typed startup configuration, broker and lab integrations, and a Protobuf build helper.
+status: done
+update: Configuration crate, Protobuf helper, and CLI migrations verified.
 last_updated: 2026-12-22
 ---
 
@@ -21,7 +21,8 @@ in GDAC.
 - [x] Implement the crate and runnable examples.
 - [x] Migrate the broker TCP client and server.
 - [x] Verify the feature matrix and command-line compatibility.
-- [ ] Port the GDAC Protobuf build helper and verify the combined PR.
+- [x] Port the GDAC Protobuf build helper and migrate the Zenoh CLIs.
+- [x] Verify the combined PR.
 
 ## Links
 

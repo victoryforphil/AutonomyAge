@@ -256,13 +256,14 @@ where
                 }
             });
             let inputs_to_update =inputs_to_update_handle.lock().await;
+
+            task_state.set_last_execution_time(self.timing.time_monotonic.clone());
           
            
             for datapoint in inputs_to_update.iter() {
                 let topic = &datapoint.topic.handle();
                 task_state.topic_updated(topic);
             }
-            task_state.set_last_execution_time(self.timing.time_monotonic.clone());
           
             join_handles.push((task_id, handle));
         }
