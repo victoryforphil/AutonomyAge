@@ -4,6 +4,7 @@
 //! file from Cargo's `OUT_DIR`.
 
 use std::{
+    collections::{BTreeMap, HashMap, HashSet},
     env,
     error::Error,
     fs,
@@ -63,9 +64,19 @@ pub fn compile_proto(path: impl AsRef<Path>) -> Result<()> {
     if schema.syntax() != Syntax::Proto2 {
         return Err("config schemas need proto2 for `required` and `[default = ...]`".into());
     }
+    let messages: Vec<_> = schema.messages().collect();
+    if messages.is_empty() || schema.enums().len() != 0 {
+        return Err("a config schema needs messages and cannot declare enums".into());
+    }
+    let nested = validate_layout(&pool, &messages)?;
     let mut prost = prost_build::Config::new();
-    for message in schema.messages() {
-        add_message(&mut prost, &pool, &message)?;
+    for message in messages {
+        add_message(
+            &mut prost,
+            &pool,
+            &message,
+            nested.contains(message.full_name()),
+        )?;
     }
 
     let output_dir = PathBuf::from(env::var_os("OUT_DIR").ok_or("OUT_DIR is not set")?);
@@ -120,6 +131,7 @@ fn add_message(
     prost: &mut prost_build::Config,
     pool: &DescriptorPool,
     message: &MessageDescriptor,
+    nested: bool,
 ) -> Result<()> {
     let name = message.full_name();
     // Prost attribute paths also match nested types.
@@ -128,8 +140,14 @@ fn add_message(
     }
 
     let options = extension(pool, &message.options(), "gdac.config")?;
-    let env_prefix = text(&options, "env_prefix").unwrap_or_default();
-    let mut attributes = format!("#[gdac::config(env_prefix = {env_prefix:?})]");
+    let mut attributes = match (text(&options, "env_prefix"), nested) {
+        (Some(_), true) => {
+            return Err(format!("{name}: env_prefix belongs on a root message").into())
+        }
+        (Some(prefix), false) => format!("#[gdac::config(env_prefix = {prefix:?})]"),
+        (None, true) => "#[gdac::config(env_prefix = \"\")]".to_owned(),
+        (None, false) => "#[gdac::config]".to_owned(),
+    };
     if let Some(validate) = text(&options, "validate") {
         syn::parse_str::<syn::Path>(&validate)
             .map_err(|error| format!("{name}: validator must be a Rust function path: {error}"))?;
@@ -150,19 +168,8 @@ fn add_message(
 
 fn field_options(pool: &DescriptorPool, field: &FieldDescriptor) -> Result<String> {
     let kind = field.kind();
-    let options = extension(pool, &field.options(), "gdac.field")?;
-    let short = match text(&options, "short") {
-        Some(short) => {
-            let mut chars = short.chars();
-            match (chars.next(), chars.next()) {
-                (Some(flag), None) if flag.is_ascii_alphanumeric() => {
-                    format!("short = {flag:?}, ")
-                }
-                _ => return Err("short must be one ASCII letter or digit".into()),
-            }
-        }
-        None => String::new(),
-    };
+    let short =
+        short_flag(pool, field)?.map_or(String::new(), |flag| format!("short = {flag:?}, "));
 
     match &kind {
         Kind::Message(_) => {
@@ -202,6 +209,85 @@ fn field_options(pool: &DescriptorPool, field: &FieldDescriptor) -> Result<Strin
     Ok(format!("{conf}, default = {default}"))
 }
 
+type Shorts = BTreeMap<char, String>;
+
+fn validate_layout(
+    pool: &DescriptorPool,
+    messages: &[MessageDescriptor],
+) -> Result<HashSet<String>> {
+    let mut checked = HashMap::new();
+    let mut active = HashSet::new();
+    let mut nested = HashSet::new();
+    for message in messages {
+        collect_shorts(pool, message, &mut checked, &mut active, &mut nested)?;
+    }
+    Ok(nested)
+}
+
+fn collect_shorts(
+    pool: &DescriptorPool,
+    message: &MessageDescriptor,
+    checked: &mut HashMap<String, Shorts>,
+    active: &mut HashSet<String>,
+    nested: &mut HashSet<String>,
+) -> Result<Shorts> {
+    let name = message.full_name();
+    if let Some(shorts) = checked.get(name) {
+        return Ok(shorts.clone());
+    }
+    if !active.insert(name.to_owned()) {
+        return Err(format!("{name}: recursive config messages are unsupported").into());
+    }
+
+    let mut shorts = Shorts::new();
+    for field in message.fields() {
+        let field_name = field.full_name();
+        let field_shorts = match field.kind() {
+            Kind::Message(child) => {
+                if child.parent_file() != message.parent_file() {
+                    return Err(format!(
+                        "{field_name}: config message type must be in the same schema"
+                    )
+                    .into());
+                }
+                nested.insert(child.full_name().to_owned());
+                collect_shorts(pool, &child, checked, active, nested)?
+            }
+            _ => short_flag(pool, &field)?
+                .into_iter()
+                .map(|flag| (flag, field_name.to_owned()))
+                .collect(),
+        };
+        for (flag, owner) in field_shorts {
+            if flag == 'h' || shorts.insert(flag, owner.clone()).is_some() {
+                return Err(format!(
+                    "{field_name}: short flag -{flag} for {owner} is already in use"
+                )
+                .into());
+            }
+        }
+    }
+    active.remove(name);
+    checked.insert(name.to_owned(), shorts.clone());
+    Ok(shorts)
+}
+
+fn short_flag(pool: &DescriptorPool, field: &FieldDescriptor) -> Result<Option<char>> {
+    let options = extension(pool, &field.options(), "gdac.field")?;
+    let Some(short) = text(&options, "short") else {
+        return Ok(None);
+    };
+    let mut chars = short.chars();
+    match (chars.next(), chars.next()) {
+        (Some(flag), None) if flag.is_ascii_alphanumeric() => Ok(Some(flag)),
+        _ => Err(format!(
+            "{}: short must be one ASCII letter or digit",
+            field.full_name()
+        )
+        .into()),
+    }
+}
+
 fn extension(pool: &DescriptorPool, options: &DynamicMessage, name: &str) -> Result<Value> {
     let extension = pool
         .get_extension_by_name(name)
@@ -216,3 +302,6 @@ fn text(options: &Value, name: &str) -> Option<String> {
     }
     Some(options.get_field_by_name(name)?.as_str()?.to_owned())
 }
+
+#[cfg(test)]
+mod tests;
