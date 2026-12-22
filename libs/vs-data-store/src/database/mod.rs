@@ -564,7 +564,7 @@ mod tests {
 
     #[test]
     pub fn test_datastore_get_set_struct() {
-        sensible_env_logger::safe_init!();
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
         #[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
         struct TestStruct {
             a: i32,
@@ -614,7 +614,7 @@ mod tests {
     }
     #[test]
     pub fn test_datastore_view() {
-        sensible_env_logger::safe_init!();
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
 
         let mut datastore = Datastore::new();
         let topic_a: TopicKey = "/test/a".into();

@@ -12,6 +12,7 @@ use vs_broker::{
     task::example::{task_printer::TaskPrinter, task_ticker::TaskTicker},
 };
 use vs_data_store::topics::TopicKey;
+use vs_logging::{init_logging, InitOptions};
 
 #[derive(Parser)]
 struct Args {
@@ -25,10 +26,9 @@ struct Args {
 }
 
 #[tokio::main]
-async fn main() {
-    pretty_env_logger::init();
-
+async fn main() -> anyhow::Result<()> {
     let args = Args::parse();
+    let _logging = init_logging(InitOptions::new("broker-tcp-client"))?;
     let connect_addr = format!("{}:{}", args.address, args.port);
 
     info!("Broker Test TCP Client // Connecting to {}", connect_addr);

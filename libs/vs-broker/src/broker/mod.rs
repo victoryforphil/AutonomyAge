@@ -426,7 +426,6 @@ mod broker_tests {
     };
 
     use super::*;
-    use test_env_log::test;
 
     /// Test the main tick flow
     /// 1. Create a new broker
@@ -474,6 +473,7 @@ mod broker_tests {
 
     #[test]
     fn test_get_tasks_with_status() {
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
         let mut broker = Broker::new(MockBrokerCommander::new());
         let tasks = broker.get_tasks_with_status(BrokerTaskStatus::Queued);
         assert_eq!(tasks.len(), 0);
@@ -491,6 +491,7 @@ mod broker_tests {
 
     #[test]
     fn test_check_trigger_always() {
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
         let broker = Broker::new(MockBrokerCommander::new());
         let mut task = BrokerTaskConfig::new_with_id(0, "test_task");
         task.trigger = BrokerTaskTrigger::Always;
@@ -501,6 +502,7 @@ mod broker_tests {
 
     #[test]
     fn test_check_trigger_rate() {
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
         let mut broker = Broker::new(MockBrokerCommander::new());
         let mut task = BrokerTaskConfig::new_with_id(0, "test_task");
 
@@ -546,6 +548,7 @@ mod broker_tests {
     /// 5. Check that the task state was added to the task_states map
     #[test]
     fn test_read_new_tasks() {
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
         let mut broker = Broker::new(MockBrokerCommander::new());
         let mut adapter = MockBrokerAdapter::new();
         // Add a new task to the adapter

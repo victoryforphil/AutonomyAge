@@ -813,7 +813,7 @@ mod tests_serde {
 
     #[test]
     fn test_simple_struct() {
-        sensible_env_logger::safe_init!();
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
         let test_struct = TestSimpleStruct::default();
         let result = to_map(&test_struct);
         println!("{:?}", result);

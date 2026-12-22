@@ -57,7 +57,7 @@ mod tests {
 
     #[test]
     fn test_complex_struct() {
-        sensible_env_logger::safe_init!();
+        vs_logging::init_logging_test().expect("failed to initialize test logging");
         let complex = ComplexStruct {
             a: 42,
             b: TestSimpleStruct {
