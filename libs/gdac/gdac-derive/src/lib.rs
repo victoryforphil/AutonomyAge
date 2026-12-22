@@ -5,8 +5,8 @@ use proc_macro_crate::{crate_name, FoundCrate};
 use quote::{format_ident, quote};
 use syn::{
     ext::IdentExt, parse::Parser, parse_macro_input, parse_quote, punctuated::Punctuated,
-    Attribute, Data, DeriveInput, Error, Field, Fields, Ident, LitStr, Meta, Result, Token,
-    Visibility,
+    Attribute, Data, DeriveInput, Error, Expr, ExprLit, Field, Fields, Ident, Lit, LitStr, Meta,
+    Result, Token, Visibility,
 };
 
 /// Add Serde deserialization and `conf`-based settings to a named struct.
@@ -14,6 +14,7 @@ use syn::{
 /// and CLI flags. `#[gdac::field(conf(...), serde(...), lua(...))]` forwards
 /// the listed options to the corresponding field attributes. A simple Serde
 /// field rename also sets the `conf` file key unless `conf(serde(...))` is set.
+/// Use `#[gdac::field(default = value)]` to set a field's `conf` fallback.
 #[proc_macro_attribute]
 pub fn config(args: TokenStream, input: TokenStream) -> TokenStream {
     let item = parse_macro_input!(input as DeriveInput);
@@ -64,25 +65,7 @@ fn expand(args: TokenStream, mut item: DeriveInput) -> Result<Tokens> {
     let gdac = quote!(::#gdac_name);
 
     for field in &mut fields.named {
-        let file_name = forward_field_options(field, &gdac_name)?;
-        if !field.attrs.iter().any(|attr| attr.path().is_ident("conf")) {
-            if field
-                .ident
-                .as_ref()
-                .is_some_and(|name| name.unraw() == "config")
-            {
-                return Err(Error::new_spanned(
-                    field,
-                    "--config is reserved; choose a different flag with #[conf(long = \"...\")]",
-                ));
-            }
-            field.attrs.push(parse_quote!(#[conf(long, env)]));
-        }
-        if let Some(file_name) = file_name {
-            if !has_option(&field.attrs, "conf", "serde")? {
-                field.attrs.push(parse_quote!(#[conf(serde(#file_name))]));
-            }
-        }
+        prepare_field(field, &gdac_name)?;
     }
 
     let serde_path = format!("{}::serde", gdac.to_string().replace(' ', ""));
@@ -134,7 +117,9 @@ fn expand(args: TokenStream, mut item: DeriveInput) -> Result<Tokens> {
     })
 }
 
-fn forward_field_options(field: &mut Field, gdac: &Ident) -> Result<Option<Meta>> {
+fn prepare_field(field: &mut Field, gdac: &Ident) -> Result<()> {
+    const FIELD_OPTIONS: &str = "expected default = value, conf(...), serde(...), or lua(...)";
+    let mut default = None;
     let mut file_name = None;
     for attr in std::mem::take(&mut field.attrs) {
         let path = &attr.path().segments;
@@ -144,11 +129,16 @@ fn forward_field_options(field: &mut Field, gdac: &Ident) -> Result<Option<Meta>
         }
 
         for option in attr.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)? {
+            if let Meta::NameValue(value) = &option {
+                if value.path.is_ident("default") {
+                    if default.replace(value.value.clone()).is_some() {
+                        return Err(Error::new_spanned(value, "duplicate field default"));
+                    }
+                    continue;
+                }
+            }
             let Meta::List(list) = &option else {
-                return Err(Error::new_spanned(
-                    option,
-                    "expected conf(...), serde(...), or lua(...)",
-                ));
+                return Err(Error::new_spanned(option, FIELD_OPTIONS));
             };
             if list.path.is_ident("serde") {
                 let options =
@@ -158,15 +148,41 @@ fn forward_field_options(field: &mut Field, gdac: &Ident) -> Result<Option<Meta>
                     .find(|option| matches!(option, Meta::NameValue(rename) if rename.path.is_ident("rename")))
                     .or(file_name);
             } else if !(list.path.is_ident("conf") || list.path.is_ident("lua")) {
-                return Err(Error::new_spanned(
-                    option,
-                    "expected conf(...), serde(...), or lua(...)",
-                ));
+                return Err(Error::new_spanned(option, FIELD_OPTIONS));
             }
             field.attrs.push(parse_quote!(#[#option]));
         }
     }
-    Ok(file_name)
+
+    if !field.attrs.iter().any(|attr| attr.path().is_ident("conf")) {
+        if field
+            .ident
+            .as_ref()
+            .is_some_and(|name| name.unraw() == "config")
+        {
+            return Err(Error::new_spanned(
+                field,
+                "--config is reserved; choose a different flag with #[conf(long = \"...\")]",
+            ));
+        }
+        field.attrs.push(parse_quote!(#[conf(long, env)]));
+    }
+    if let Some(default) = default {
+        let attr = match default {
+            Expr::Lit(ExprLit {
+                lit: Lit::Str(text),
+                ..
+            }) => parse_quote!(#[conf(default_value = #text)]),
+            value => parse_quote!(#[conf(default(#value))]),
+        };
+        field.attrs.push(attr);
+    }
+    if let Some(file_name) = file_name {
+        if !has_option(&field.attrs, "conf", "serde")? {
+            field.attrs.push(parse_quote!(#[conf(serde(#file_name))]));
+        }
+    }
+    Ok(())
 }
 
 fn has_option(attrs: &[Attribute], namespace: &str, name: &str) -> Result<bool> {

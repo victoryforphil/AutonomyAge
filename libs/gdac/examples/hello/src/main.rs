@@ -2,7 +2,7 @@
 #[gdac::config(env_prefix = "HELLO_")]
 pub struct HelloArgs {
     /// Name to greet.
-    #[conf(long, env, default_value = "world")]
+    #[gdac::field(default = "world")]
     name: String,
 }
 

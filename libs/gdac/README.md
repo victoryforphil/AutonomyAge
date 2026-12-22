@@ -16,7 +16,7 @@ cargo run -p gdac-example-hello -- --name Rust
 #[gdac::config(env_prefix = "HELLO_")]
 pub struct HelloArgs {
     /// Name to greet.
-    #[conf(long, env, default_value = "world")]
+    #[gdac::field(default = "world")]
     name: String,
 }
 
@@ -36,9 +36,11 @@ conf = "0.4.5"
 
 GDAC adds `long, env` to fields without custom `conf` options. Doc comments become CLI help, and a `bool` becomes a switch such as `--tls`. Use `#[gdac::field(conf(...), serde(...), lua(...))]` to pass options to the underlying derives. For example, `#[gdac::field(conf(repeat, long, env))]` makes a repeatable list flag. `#[gdac::field(serde(rename = "port"))]` sets the file key in both Serde and `conf`. An explicit `conf(serde(...))` controls the `conf` mapping when supplied. [conf field options](https://docs.rs/conf/0.4.5/conf/trait.Conf.html#field-level-attributes)
 
+Use `#[gdac::field(default = "world")]` for a text default parsed by `conf`, or `#[gdac::field(default = 8000)]` for a typed Rust value. Both keep the automatic flag and env names. Use struct-level `#[gdac::config(defaults)]` to take defaults from the struct's `Default` implementation.
+
 ## Nested settings, defaults, and ranges
 
-The server demo defines `ListenConfig` and `WorkersConfig` inside one `ServerConfig`. The files group fields under `listen` and `workers`. With `#[conf(flatten, prefix = "listen")]`, `listen.port` is also available as `--listen-port` and `APP_LISTEN_PORT`. [Server args.rs](examples/server/src/args.rs)
+The server demo defines `ListenConfig` and `WorkersConfig` inside one `ServerConfig`. The files group fields under `listen` and `workers`. With `#[gdac::field(conf(flatten, prefix = "listen"))]`, `listen.port` is also available as `--listen-port` and `APP_LISTEN_PORT`. [Server args.rs](examples/server/src/args.rs)
 
 ```sh
 cargo run -p gdac-example-server
@@ -114,7 +116,7 @@ fn load(home: &Path) -> gdac::Result<ServerConfig> {
 }
 ```
 
-Nested maps merge by key. A later scalar, list, or explicit null replaces the earlier value. A project file that sets only `listen.port` keeps `listen.host` from the global file. GDAC deserializes the merged result once. The app supplies the paths in the order it wants and can check whether an optional file exists before adding it. The merge supports integers up to 64 bits.
+Nested maps merge by key. A later scalar, list, or explicit null replaces the earlier value. A project file that sets only `listen.port` keeps `listen.host` from the global file. Blank or comment-only YAML files contribute no overrides. In a merge, duplicate JSON keys within a single file produce an error. GDAC deserializes the merged result once. The app supplies paths in the order it wants and can check whether an optional file exists before adding it. The merge supports integers up to 64 bits.
 
 To layer CLI flags and env on top, use `ServerConfig::builder().files(files).try_parse()` with `gdac::Config` in scope. A `--config FILE` flag selects that file in place of the builder's list. The server demo reads the list from `APP_CONFIG_FILES`, using `:` between paths on Unix and `;` on Windows.
 

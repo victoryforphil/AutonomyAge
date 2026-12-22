@@ -10,10 +10,10 @@ pub struct ServerConfig {
 #[gdac::config(env_prefix = "")]
 pub struct ListenConfig {
     /// Address to listen on.
-    #[conf(long, env, default_value = "127.0.0.1")]
+    #[gdac::field(default = "127.0.0.1")]
     pub host: String,
     /// TCP port to listen on.
-    #[conf(long, env, default_value = "8000")]
+    #[gdac::field(default = 8000)]
     pub port: u16,
 }
 
@@ -21,10 +21,10 @@ pub struct ListenConfig {
 #[conf(validation_predicate = WorkersConfig::validate)]
 pub struct WorkersConfig {
     /// Minimum workers, between 1 and the configured maximum.
-    #[conf(long, env, default_value = "1")]
+    #[gdac::field(default = 1)]
     pub min: u8,
     /// Maximum workers, between 1 and 64.
-    #[conf(long, env, default_value = "8")]
+    #[gdac::field(default = 8)]
     pub max: u8,
 }
 

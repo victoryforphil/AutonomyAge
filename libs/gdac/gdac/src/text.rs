@@ -94,12 +94,30 @@ pub(crate) fn json<C: Consumer>(path: &Path, consumer: C) -> Result<C::Output, C
 #[cfg(feature = "yaml")]
 pub(crate) fn yaml<C: Consumer>(path: &Path, consumer: C) -> Result<C::Output, C::Error> {
     let text = load::read_text(path)?;
-    let input = &path.to_string_lossy();
+    yaml_document(&text, &path.to_string_lossy(), consumer)
+}
+
+/// Treat a blank or comment-only YAML file as an empty settings layer.
+#[cfg(feature = "yaml")]
+pub(crate) fn yaml_layer(path: &Path) -> crate::Result<serde_value::Value> {
+    let text = load::read_text(path)?;
+    let content = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    if content.split(['\r', '\n']).all(|line| {
+        let line = line.trim_start_matches([' ', '\t']);
+        line.is_empty() || line.starts_with('#')
+    }) {
+        return Ok(serde_value::Value::Map(Default::default()));
+    }
+    yaml_document(&text, &path.to_string_lossy(), Typed::default())
+}
+
+#[cfg(feature = "yaml")]
+fn yaml_document<C: Consumer>(text: &str, input: &str, consumer: C) -> Result<C::Output, C::Error> {
     let mut track = Track::new();
     let mut stopped = None;
     // One-line errors with a position, like the JSON ones.
     let options = serde_saphyr::options! { with_snippet: false };
-    let output = serde_saphyr::with_deserializer_from_str_with_options(&text, options, |parser| {
+    let output = serde_saphyr::with_deserializer_from_str_with_options(text, options, |parser| {
         let deserializer = serde_path_to_error::Deserializer::new(parser, &mut track);
         consumer.consume(input, deserializer).map_err(|reason| {
             // Fail the callback so the parser skips its end-of-document checks,

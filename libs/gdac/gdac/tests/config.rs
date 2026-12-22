@@ -38,16 +38,26 @@ fn fixture(name: &str, format: &str) -> PathBuf {
 }
 
 #[test]
-fn accepts_a_config_type_named_args() -> Result<(), ConfigError> {
+fn shorthand_defaults_work_on_a_config_type_named_args() -> Result<(), ConfigError> {
     #[gdac::config]
     pub struct Args {
+        #[gdac::field(default = "world")]
         name: String,
+        #[gdac::field(default = 8000)]
+        port: u16,
     }
 
-    let args = Args::builder()
-        .args(["hello", "--name", "Ada"])
+    let defaults = Args::builder()
+        .args(["hello"])
+        .env([] as [(&str, &str); 0])
         .try_parse()?;
-    assert_eq!(args.name, "Ada");
+    assert_eq!((defaults.name.as_str(), defaults.port), ("world", 8000));
+
+    let overridden = Args::builder()
+        .args(["hello", "--name", "Ada"])
+        .env([("ARGS_PORT", "9000")])
+        .try_parse()?;
+    assert_eq!((overridden.name.as_str(), overridden.port), ("Ada", 9000));
     Ok(())
 }
 

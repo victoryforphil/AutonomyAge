@@ -1,5 +1,8 @@
 //! Buffer partial documents so only the merged result needs to match the schema.
 
+#[cfg(feature = "json")]
+mod json;
+
 use std::path::Path;
 
 use serde_value::Value;
@@ -65,9 +68,12 @@ fn read_file(
         #[cfg(feature = "lua")]
         Format::Lua => Ok((crate::from_file_with(path, setup)?, true)),
         #[cfg(feature = "yaml")]
-        Format::Yaml => Ok((text::yaml(path, text::Typed::default())?, false)),
+        Format::Yaml => Ok((text::yaml_layer(path)?, false)),
         #[cfg(feature = "json")]
-        Format::Json => Ok((text::json(path, text::Typed::default())?, false)),
+        Format::Json => {
+            let json::JsonValue(value) = text::json(path, text::Typed::default())?;
+            Ok((value, false))
+        }
     }
 }
 

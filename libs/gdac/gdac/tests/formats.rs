@@ -282,6 +282,36 @@ fn explicit_lists_load_only_the_requested_paths() -> gdac::Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "yaml")]
+#[test]
+fn blank_yaml_layers_keep_previous_values() -> gdac::Result<()> {
+    let base = write("base-port.yaml", "port: 80\n");
+    let comments = write(
+        "comments.yaml",
+        "\u{feff}# overrides go here\r\n  # later\n",
+    );
+    let merged: Server = gdac::from_files([&base, &comments])?;
+    assert_eq!(merged.port, 80);
+
+    let explicit_null = write("null.yaml", "null\n");
+    let merged: Option<Server> = gdac::from_files([&base, &explicit_null])?;
+    assert!(merged.is_none());
+    Ok(())
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn buffered_json_rejects_duplicates_inside_a_file() {
+    let base = write("base-api.json", r#"{"api":[{"port":80}]}"#);
+    let bad = write("duplicate-api.json", r#"{"api":[{"port":81,"port":82}]}"#);
+    let message = gdac::from_files::<Nested>([base, bad])
+        .unwrap_err()
+        .to_string();
+    for part in ["duplicate-api.json", "api[0]", "duplicate field `port`"] {
+        assert!(message.contains(part), "missing {part} in {message}");
+    }
+}
+
 #[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 #[test]
 fn merges_partial_documents_across_all_enabled_formats() -> gdac::Result<()> {
