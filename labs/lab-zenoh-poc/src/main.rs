@@ -65,7 +65,7 @@ async fn exchange(args: &Args) -> Result<()> {
     match &args.command {
         Command::Recv => {
             let message = receive_once(&session, &args.key).await?;
-            info!(?message, "Received broker message");
+            info!(payload = ?message, "Received broker message");
         }
         Command::Send { topic } => {
             send_tick(&session, &args.key, topic).await?;
