@@ -1,0 +1,40 @@
+syntax = "proto2";
+
+package broker;
+
+import "gdac.proto";
+
+// `required` means the value is always present once settings are resolved. It
+// becomes a plain Rust field, while `optional` becomes an `Option`.
+
+// Run a message broker with settings from flags, environment, and files.
+message BrokerConfig {
+  option (gdac.config).env_prefix = "BROKER_";
+
+  // Name shown to connected clients.
+  required string name = 1 [default = "local"];
+  required ListenConfig listen = 2;
+  required QueueConfig queue = 3;
+  // Topic to create at startup. Repeat the flag for more.
+  repeated string topics = 4;
+  // Directory for message logs. Logging is off when unset.
+  optional string log_dir = 5;
+  // Print each delivered message.
+  required bool verbose = 6;
+}
+
+message ListenConfig {
+  option (gdac.config).validate = "ListenConfig::validate";
+
+  // Address to listen on.
+  required string address = 1 [default = "127.0.0.1", (gdac.field).short = "a"];
+  // TCP port to listen on, between 1 and 65535.
+  required uint32 port = 2 [default = 7000, (gdac.field).short = "p"];
+}
+
+message QueueConfig {
+  // Maximum bytes to hold per topic.
+  required uint64 max_bytes = 1 [default = 1048576];
+  // Seconds between flushes.
+  required double flush_secs = 2 [default = 0.5];
+}
