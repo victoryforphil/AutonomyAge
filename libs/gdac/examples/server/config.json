@@ -1,0 +1,4 @@
+{
+  "listen": { "host": "127.0.0.1", "port": 8080 },
+  "workers": { "min": 3, "max": 12 }
+}

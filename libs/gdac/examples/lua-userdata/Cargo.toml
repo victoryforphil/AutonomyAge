@@ -1,0 +1,18 @@
+[package]
+name = "gdac-example-lua-userdata"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[features]
+lua = ["gdac/lua", "dep:mlua"]
+
+[dependencies]
+conf = "=0.4.5"
+gdac = { path = "../../gdac" }
+mlua = { workspace = true, features = ["macros"], optional = true }
+
+[[bin]]
+name = "gdac-example-lua-userdata"
+path = "src/main.rs"
+required-features = ["lua"]
