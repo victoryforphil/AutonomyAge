@@ -112,7 +112,7 @@ fn preserves_file_and_field_context() {
         panic!("{err}")
     };
     assert!(["port", "host"].contains(&source.path().to_string().as_str()));
-    let missing = path.with_extension("missing");
+    let missing = path.with_file_name("missing.lua");
     let Error::Read { path, source } = from_file::<Server>(&missing).unwrap_err() else {
         panic!()
     };

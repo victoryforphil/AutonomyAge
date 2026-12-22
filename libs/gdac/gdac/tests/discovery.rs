@@ -20,11 +20,18 @@ fn discover() -> Result<String, ConfigError> {
 // The only test in this binary, because `vs-dir` reads the process environment.
 #[test]
 fn prefers_enabled_formats_in_a_fixed_order() -> Result<(), ConfigError> {
-    let base = Path::new(env!("CARGO_TARGET_TMPDIR")).join("discovery");
-    let dir = base.join(".vs");
-    let _ = fs::remove_dir_all(&base);
-    fs::create_dir_all(&dir).unwrap();
+    let base =
+        Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("discovery-{}", std::process::id()));
     env::set_var("VS_DIR_BASE", &base);
+    if !cfg!(any(feature = "lua", feature = "yaml", feature = "json")) {
+        fs::write(&base, "directory lookup would fail here").unwrap();
+        let result = discover();
+        fs::remove_file(base).unwrap();
+        assert_eq!(result?, "none");
+        return Ok(());
+    }
+    let dir = base.join(".vs");
+    fs::create_dir_all(&dir).unwrap();
 
     assert_eq!(discover()?, "none");
 
@@ -42,5 +49,6 @@ fn prefers_enabled_formats_in_a_fixed_order() -> Result<(), ConfigError> {
         }
         assert_eq!(discover()?, expected);
     }
+    fs::remove_dir_all(base).unwrap();
     Ok(())
 }

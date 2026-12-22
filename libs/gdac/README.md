@@ -62,6 +62,7 @@ The layered example accepts the same settings as [YAML](gdac/examples/layered.ya
 
 ```sh
 cargo run --example layered --features yaml -- --config gdac/examples/layered.yaml
+cargo run --example layered --features json -- --config gdac/examples/layered.json
 ```
 
 To leave Lua out of your app, turn off the default features and keep `config` for the CLI and env layers.
@@ -78,7 +79,7 @@ YAML and JSON files hold one document. Syntax and type errors include the line, 
 
 ## Choose where values come from
 
-GDAC resolves each field in this order.
+GDAC resolves each field in this order. A file value still has to parse when a flag or environment variable overrides it.
 
 | Priority | Source | Example for `port` |
 | --- | --- | --- |
@@ -102,7 +103,7 @@ Both parse helpers print errors and exit. To handle errors in Rust, import `gdac
 
 ## Load richer values
 
-The [service example](gdac/examples/service.rs) skips CLI layering and loads a regular Serde schema with `from_file`, which also accepts YAML and JSON files when those features are on. With the `lua` feature, it treats any other suffix as Lua. Its [Lua file](gdac/examples/service.lua) generates workers, includes a map of labels, and selects logging outputs with a tagged enum. `TryFrom` checks that the port range starts before it ends.
+The [service example](gdac/examples/service.rs) skips CLI layering and loads a regular Serde schema with `from_file`, which also accepts YAML and JSON files when those features are on. To explicitly load trusted Lua under a custom suffix, use `from_file_with`. The [service Lua file](gdac/examples/service.lua) generates workers, includes a map of labels, and selects logging outputs with a tagged enum. `TryFrom` checks that the port range starts before it ends.
 
 ```sh
 cargo run --example service

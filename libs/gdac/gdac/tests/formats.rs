@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
 struct Server {
-    // Builds without YAML only check errors.
+    // Some feature combinations only check errors.
     #[allow(dead_code)]
     port: u16,
 }
@@ -29,12 +29,16 @@ fn names_the_missing_feature_or_unsupported_suffix() {
             assert!(error.to_string().contains(&format!("`{feature}` feature")));
         }
     }
-    let error = gdac::from_file::<Server>("missing.conf").unwrap_err();
-    if cfg!(feature = "lua") {
-        assert!(matches!(error, Error::Read { .. }), "{error}");
-    } else {
-        assert!(matches!(error, Error::UnsupportedFormat { .. }), "{error}");
-    }
+    let path = write("unknown.conf", "return { port = 8080 }");
+    let error = gdac::from_file::<Server>(&path).unwrap_err();
+    assert!(matches!(error, Error::UnsupportedFormat { .. }), "{error}");
+    #[cfg(feature = "lua")]
+    assert_eq!(
+        gdac::from_file_with::<Server>(&path, |_| Ok(()))
+            .unwrap()
+            .port,
+        8080
+    );
 }
 
 #[allow(dead_code)]

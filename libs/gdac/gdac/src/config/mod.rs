@@ -48,6 +48,9 @@ pub fn parse_with_file<C: Config>(path: Option<&Path>) -> C {
 /// Returns [`ConfigError::Locate`] if the application directory cannot be resolved
 /// or a candidate file cannot be checked.
 fn default_config_path() -> Result<Option<PathBuf>, ConfigError> {
+    if Format::EXTENSIONS.is_empty() {
+        return Ok(None);
+    }
     let config = vs_dir::DirConfig::new(".vs").with_env("VS_DIR_BASE");
     let dir = vs_dir::DirLocator::new(config, Path::new("."))
         .and_then(|locator| locator.app_dir())
@@ -155,6 +158,18 @@ impl<'a, C: Config> ConfigBuilder<'a, C> {
     pub fn discover_file(mut self) -> Self {
         self.file = FileSource::Discover;
         self
+    }
+
+    /// Compatibility alias for [`Self::file`]. The suffix selects the format.
+    #[cfg(feature = "lua")]
+    pub fn lua_file(self, path: impl Into<PathBuf>) -> Self {
+        self.file(path)
+    }
+
+    /// Compatibility alias for [`Self::discover_file`]. Lua is checked first.
+    #[cfg(feature = "lua")]
+    pub fn discover_lua_file(self) -> Self {
+        self.discover_file()
     }
 
     /// Set argv explicitly, including the program name as the first argument.

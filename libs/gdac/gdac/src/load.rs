@@ -7,9 +7,9 @@ use crate::{format::Format, Error, Result};
 /// Read a UTF-8 file and deserialize it using the format named by its suffix:
 /// `.lua`, `.yaml`, `.yml`, or `.json`, each with its Cargo feature enabled.
 ///
-/// With the `lua` feature, a file with any other suffix, or none, is executed as
-/// trusted Lua source. Relative paths used by Lua resolve from the process
-/// working directory.
+/// With the `lua` feature, a file without a suffix is executed as trusted Lua
+/// source. Use `from_file_with` to explicitly load Lua with a custom
+/// suffix. Relative paths used by Lua resolve from the process working directory.
 ///
 /// # Errors
 /// Returns [`Error::DisabledFormat`] or [`Error::UnsupportedFormat`] before
@@ -20,9 +20,7 @@ pub fn from_file<T: DeserializeOwned>(path: impl AsRef<Path>) -> Result<T> {
     let path = path.as_ref();
     match Format::from_path(path) {
         #[cfg(feature = "lua")]
-        Ok(Format::Lua) | Err(Error::UnsupportedFormat { .. }) => {
-            crate::from_file_with(path, |_| Ok(()))
-        }
+        Ok(Format::Lua) => crate::from_file_with(path, |_| Ok(())),
         #[cfg(feature = "yaml")]
         Ok(Format::Yaml) => crate::text::yaml(path, crate::text::Typed::default()),
         #[cfg(feature = "json")]
