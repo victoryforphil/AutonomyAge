@@ -6,8 +6,18 @@ authors.workspace = true
 license.workspace = true
 description = "Load typed Serde configuration from Lua 5.4 scripts"
 
+[features]
+default = ["config"]
+config = ["dep:clap", "dep:gdac-derive"]
+
 [dependencies]
+clap = { version = "4.5", optional = true }
+gdac-derive = { version = "0.1.0", path = "../gdac-derive", optional = true }
 mlua.workspace = true
 serde.workspace = true
 serde_path_to_error.workspace = true
 thiserror.workspace = true
+
+[[example]]
+name = "layered"
+required-features = ["config"]

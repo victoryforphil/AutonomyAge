@@ -38,6 +38,35 @@ fn main() -> gdac::Result<()> {
 
 Run the application from the directory containing `config.lua`. Files must be UTF-8. Relative paths resolve from the process working directory. For Lua source embedded in Rust, use `gdac::from_str`. [Embedded string example](gdac/examples/embedded.rs)
 
+## One struct for Lua, args, and env
+
+`#[gdac::config]` adds Serde deserialization and GDAC's Clap-backed flags. For a struct that already derives `serde::Deserialize`, add `gdac::Config` to its derive list and put `#[gdac(env_prefix = "APP_")]` on the struct.
+
+```rust
+use gdac::Config;
+
+#[gdac::config(env_prefix = "APP_")]
+struct Server {
+    /// TCP port to listen on.
+    port: u16,
+    #[serde(default)]
+    tls: bool,
+}
+
+fn main() {
+    let server = Server::builder().parse();
+    println!("port: {}, tls: {}", server.port, server.tls);
+}
+```
+
+Use `--config server.lua` to select a file or `.lua_file(path)` to set its fallback. If neither is set, fields can come entirely from args, env, and Serde defaults. `.setup(...)` registers userdata before evaluating Lua. `--help` runs before the file is read.
+
+- A CLI flag wins over its environment variable, then Lua, then Serde defaults. Missing required fields and Serde validation are checked after the sources are combined.
+- `port` can come from `--port 9000`, `APP_PORT=9000`, or `port = 9000` in Lua. With no explicit env prefix, GDAC uses the struct name in `SCREAMING_SNAKE_CASE` followed by `_`.
+- Scalar overrides support booleans, strings, paths, integers in Lua's signed 64-bit range, floats, and `Option` of those types. Use `--tls` or `--tls=false` for a scalar boolean. `Vec` of scalar types accepts repeated flags or comma-delimited env values. A list override replaces the whole list.
+- Nested structs and other complex fields can come from Lua. `#[gdac(skip)]` leaves a supported field available to Serde without exposing an arg or env var. `#[serde(rename)]`, `rename_all`, and aliases affect the Lua keys. Flag and env names come from Rust field names.
+- Use `.try_parse()` for a returned error or `.args(...)` and `.env(...)` for explicit inputs in tests. The default `config` feature includes this API. Lua-only clients can disable default features.
+
 ## Lua to Serde
 
 - Use an explicit `return`. Assigning a global named `config`, returning `nil`, returning a scalar, or returning multiple values does not supply one table.
@@ -74,6 +103,7 @@ cargo run --example server -- gdac/examples/server.lua
 cargo run --example cluster
 cargo run --example outputs
 cargo run --example defaults
+cargo run --example layered -- --port 9000 --tls=false
 cargo run --example validation
 cargo run --example diagnostics
 cargo run --example embedded
@@ -83,6 +113,7 @@ cargo run --example embedded
 - `cluster` generates a worker list and a label map in Lua. [cluster.lua](gdac/examples/cluster.lua)
 - `outputs` selects tagged enum variants with optional rotation settings. [outputs.lua](gdac/examples/outputs.lua)
 - `defaults` calls a Rust-backed object to set a service host and compute two ports. [defaults.lua](gdac/examples/defaults.lua)
+- `layered` combines args and environment with a Lua file that calls a Rust-backed defaults object. [layered.rs](gdac/examples/layered.rs) · [layered.lua](gdac/examples/layered.lua)
 - `validation` checks a cross-field constraint with `TryFrom`. [Valid config](gdac/examples/validation.lua) · [Invalid config](gdac/examples/validation_invalid.lua)
 - `diagnostics` loads intentionally invalid scripts and reports syntax, runtime, return-value, and field errors. [Lua fixtures](gdac/examples/diagnostics/)
 - `embedded` passes an inline Lua string to `from_str`. [embedded.rs](gdac/examples/embedded.rs)

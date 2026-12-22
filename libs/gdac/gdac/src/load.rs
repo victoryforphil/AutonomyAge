@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use mlua::{chunk::ChunkMode, Lua, MultiValue, Value};
+use mlua::{chunk::ChunkMode, Lua, MultiValue, Table, Value};
 use serde::de::DeserializeOwned;
 
 use crate::{de::Input, Error, Result};
@@ -49,11 +49,15 @@ pub fn from_file_with<T: DeserializeOwned>(
     setup: impl FnOnce(&Lua) -> mlua::Result<()>,
 ) -> Result<T> {
     let path = path.as_ref();
-    let script = fs::read_to_string(path).map_err(|source| Error::Read {
+    let script = read_script(path)?;
+    load(&script, &path.to_string_lossy(), setup)
+}
+
+pub(crate) fn read_script(path: &Path) -> Result<String> {
+    fs::read_to_string(path).map_err(|source| Error::Read {
         path: path.to_owned(),
         source,
-    })?;
-    load(&script, &path.to_string_lossy(), setup)
+    })
 }
 
 fn load<T: DeserializeOwned>(
@@ -62,7 +66,17 @@ fn load<T: DeserializeOwned>(
     setup: impl FnOnce(&Lua) -> mlua::Result<()>,
 ) -> Result<T> {
     let lua = Lua::new();
-    setup(&lua).map_err(|source| Error::Setup {
+    let table = evaluate(&lua, script, input, setup)?;
+    deserialize(table, input)
+}
+
+pub(crate) fn evaluate(
+    lua: &Lua,
+    script: &str,
+    input: &str,
+    setup: impl FnOnce(&Lua) -> mlua::Result<()>,
+) -> Result<Table> {
+    setup(lua).map_err(|source| Error::Setup {
         input: input.to_owned(),
         source,
     })?;
@@ -76,21 +90,24 @@ fn load<T: DeserializeOwned>(
             source,
         })?;
 
-    if values.len() != 1 {
-        return Err(Error::Return {
-            input: input.to_owned(),
-            actual: format!("{} values", values.len()),
-        });
-    }
-    let value = values.pop_front().unwrap();
-    if !matches!(value, Value::Table(_)) {
-        return Err(Error::Return {
-            input: input.to_owned(),
-            actual: value.type_name().to_owned(),
-        });
-    }
-    serde_path_to_error::deserialize(Input::new(value)).map_err(|source| Error::Deserialize {
+    let actual = match values.len() {
+        1 => match values.pop_front().unwrap() {
+            Value::Table(table) => return Ok(table),
+            value => value.type_name().to_owned(),
+        },
+        count => format!("{count} values"),
+    };
+    Err(Error::Return {
         input: input.to_owned(),
-        source,
+        actual,
+    })
+}
+
+pub(crate) fn deserialize<T: DeserializeOwned>(table: Table, input: &str) -> Result<T> {
+    serde_path_to_error::deserialize(Input::new(Value::Table(table))).map_err(|source| {
+        Error::Deserialize {
+            input: input.to_owned(),
+            source,
+        }
     })
 }

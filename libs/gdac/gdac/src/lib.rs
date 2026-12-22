@@ -15,12 +15,23 @@
 //! # Ok::<(), gdac::Error>(())
 //! ```
 
+extern crate self as gdac;
+
+#[cfg(feature = "config")]
+mod config;
 mod de;
 pub mod error;
 mod load;
 pub mod prelude;
 
+#[cfg(feature = "config")]
+pub use config::{Config, ConfigBuilder, ConfigError};
+#[cfg(feature = "config")]
+#[doc(hidden)]
+pub use config::{Field, ValueKind};
 pub use error::{Error, Result};
+#[cfg(feature = "config")]
+pub use gdac_derive::{config, Config};
 pub use load::{from_file, from_file_with, from_str, from_str_with};
 pub use mlua;
 pub use serde;
