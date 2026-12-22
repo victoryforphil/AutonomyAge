@@ -8,12 +8,14 @@ use std::time::Duration;
 use anyhow::{Context, Error, Result};
 use clap::Parser;
 use tokio::time::{sleep, timeout};
+use tracing::{debug, info};
 use vs_broker::{
     adapters::tcp::message::TcpBrokerMessage,
     broker::time::BrokerTime,
     task::{example::task_ticker::TaskTicker, BrokerTask},
 };
 use vs_data_store::{database::view::DataView, topics::TopicKey};
+use vs_logging::{init_logging, LogArgs};
 use zenoh::{Config, Session};
 
 use crate::args::{Args, Command};
@@ -21,6 +23,9 @@ use crate::args::{Args, Command};
 #[tokio::main]
 async fn main() -> Result<()> {
     let args = Args::parse();
+    let logging = init_logging(LogArgs::new("lab-zenoh-poc"))?;
+    debug!(path = %logging.path().display(), "Writing lab logs");
+
     let wait = Duration::from_secs(args.timeout_secs);
     timeout(wait, exchange(&args)).await.with_context(|| {
         format!(
@@ -49,24 +54,22 @@ async fn exchange(args: &Args) -> Result<()> {
         .map_err(Error::from_boxed)
         .context("invalid Zenoh peer configuration")?;
     let connection = args.endpoint.as_deref().unwrap_or("multicast discovery");
-    eprintln!(
-        "Opening Zenoh peer using {connection} with key {}",
-        args.key
-    );
+    info!(connection, key = %args.key, "Opening Zenoh peer");
 
     let session = zenoh::open(config)
         .await
         .map_err(Error::from_boxed)
         .with_context(|| format!("could not open Zenoh peer using {connection}"))?;
+    debug!(peer = %session.zid(), "Zenoh session opened");
 
     match &args.command {
         Command::Recv => {
             let message = receive_once(&session, &args.key).await?;
-            println!("{message:?}");
+            info!(?message, "Received broker message");
         }
         Command::Send { topic } => {
             send_tick(&session, &args.key, topic).await?;
-            println!("Published one TaskTicker output on {topic}");
+            info!(%topic, "Published one TaskTicker output");
         }
     }
 
@@ -84,6 +87,7 @@ async fn send_tick(session: &Session, key: &str, topic: &str) -> Result<()> {
         .map_err(Error::from_boxed)
         .with_context(|| format!("could not declare publisher on {key}"))?;
 
+    debug!(%key, "Waiting for a matching Zenoh subscriber");
     while !publisher
         .matching_status()
         .await
@@ -116,6 +120,8 @@ async fn receive_once(session: &Session, key: &str) -> Result<TcpBrokerMessage> 
         .map_err(Error::from_boxed)
         .with_context(|| format!("could not receive a broker message on {key}"))?;
     let payload = sample.payload().to_bytes();
-    rmp_serde::from_slice(payload.as_ref())
-        .with_context(|| format!("could not decode broker message on {}", sample.key_expr()))
+    let message = rmp_serde::from_slice(payload.as_ref())
+        .with_context(|| format!("could not decode broker message on {}", sample.key_expr()))?;
+    debug!(key = %sample.key_expr(), bytes = payload.len(), "Decoded broker message");
+    Ok(message)
 }

@@ -15,15 +15,15 @@ Run the receiver, then run the sender in a second terminal within 30 seconds.
 
 ```sh
 # Terminal 1
-cargo run -p lab-zenoh-poc --locked -- recv
+RUST_LOG=lab_zenoh_poc=info cargo run -p lab-zenoh-poc --locked -- recv
 
 # Terminal 2
-cargo run -p lab-zenoh-poc --locked -- send --topic test/topic/a
+RUST_LOG=lab_zenoh_poc=info cargo run -p lab-zenoh-poc --locked -- send --topic test/topic/a
 ```
 
 The receiver prints an `Outputs` batch with one datapoint at `test/topic/a`
 with value `Integer(1)`. The sender waits for a matching subscription before
-publishing. Both peers exit after one message.
+publishing, then prints a confirmation. Both peers exit after one message.
 
 Use `--endpoint` on both peers to connect directly when multicast is
 unavailable. Set the receiver's listen address and point the sender at that
@@ -38,3 +38,7 @@ change the deadline.
 cargo run -p lab-zenoh-poc --locked -- send --help
 cargo run -p lab-zenoh-poc --locked -- recv --help
 ```
+
+The lab uses `vs-logging` for console and file logs. Set
+`RUST_LOG=lab_zenoh_poc=debug` to see session and subscription details, or set
+`VS_LOG` to choose a log file path.

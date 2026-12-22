@@ -4,12 +4,14 @@ use anyhow::{bail, Error, Result};
 use tokio::time::timeout;
 use vs_broker::adapters::tcp::message::TcpBrokerMessage;
 use vs_data_store::primitives::Primitives;
+use vs_logging::init_logging_test;
 use zenoh::Config;
 
 use super::{receive_once, send_tick};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn task_ticker_output_round_trips_through_zenoh() -> Result<()> {
+    init_logging_test()?;
     let config = Config::from_json5(
         r#"{
             mode: "peer",

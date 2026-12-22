@@ -1427,8 +1427,10 @@ dependencies = [
  "rmp-serde",
  "serde_json",
  "tokio",
+ "tracing",
  "vs-broker",
  "vs-data-store",
+ "vs-logging",
  "zenoh",
 ]
 
@@ -3012,6 +3014,7 @@ dependencies = [
  "vs-data-store",
  "vs-logging",
  "vs-wtf",
+ "zenoh",
 ]
 
 [[package]]
