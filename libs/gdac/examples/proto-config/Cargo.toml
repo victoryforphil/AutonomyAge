@@ -15,7 +15,4 @@ gdac = { path = "../../gdac" }
 prost = "0.14"
 
 [build-dependencies]
-prettyplease = "0.3"
-prost-build = "0.14"
-protox = "0.10"
-syn = { version = "3", features = ["full", "visit-mut"] }
+gdac-build = { path = "../../gdac-build" }

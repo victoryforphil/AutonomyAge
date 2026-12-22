@@ -1,6 +1,6 @@
 syntax = "proto2";
 
-// Custom options that build.rs reads from the compiled descriptors. Everything
+// Custom options that gdac-build reads from the compiled descriptors. Everything
 // else comes from plain protobuf: comments, `[default = ...]`, and nesting.
 package gdac;
 

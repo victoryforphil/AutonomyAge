@@ -6,8 +6,25 @@ fields and the metadata GDAC needs for CLI, environment, and file input.
 The build reads comments, native proto2 defaults, nesting, and custom options
 from [broker.proto](../examples/proto-config/proto/broker.proto). It asks Prost
 to generate Rust with `#[gdac::config]` and `#[gdac::field]`. The app uses
-`gdac::parse()` with the generated `BrokerConfig`. The generator stays in the
-example, and `protox` compiles the schema without an external `protoc`.
+`gdac::parse()` with the generated `BrokerConfig`. The `gdac-build` companion
+crate owns the generator and bundled options schema. It uses `protox` to compile
+the schema without an external `protoc`.
+
+## Build setup
+
+Add `gdac-build` under `[build-dependencies]` and put `import "gdac.proto";` in the
+schema. The helper resolves the import from its bundled schema. The example's
+entire `build.rs` is:
+
+```rust
+fn main() -> gdac_build::Result<()> {
+    gdac_build::compile_proto("proto/broker.proto")
+}
+```
+
+Include the generated module with `include!(concat!(env!("OUT_DIR"), "/broker.rs"));`.
+The generated types use `gdac`, `conf`, and `prost` as runtime dependencies.
+See the [example manifest](../examples/proto-config/Cargo.toml).
 
 ## Try it
 

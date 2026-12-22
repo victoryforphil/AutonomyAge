@@ -1,6 +1,14 @@
 [workspace]
 resolver = "2"
-members = ["gdac", "gdac-derive", "examples/hello", "examples/server", "examples/lua-userdata", "examples/proto-config"]
+members = [
+    "gdac",
+    "gdac-build",
+    "gdac-derive",
+    "examples/hello",
+    "examples/server",
+    "examples/lua-userdata",
+    "examples/proto-config",
+]
 
 [workspace.package]
 version = "0.1.0"

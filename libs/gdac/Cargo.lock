@@ -284,6 +284,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "gdac-build"
+version = "0.1.0"
+dependencies = [
+ "prettyplease",
+ "prost-build",
+ "protox",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "gdac-derive"
 version = "0.1.0"
 dependencies = [
@@ -317,11 +327,8 @@ version = "0.1.0"
 dependencies = [
  "conf",
  "gdac",
- "prettyplease",
+ "gdac-build",
  "prost",
- "prost-build",
- "protox",
- "syn 3.0.10",
 ]
 
 [[package]]
