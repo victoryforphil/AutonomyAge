@@ -8,10 +8,10 @@ description = "Load typed Serde configuration from Lua 5.4 scripts"
 
 [features]
 default = ["config"]
-config = ["dep:clap", "dep:gdac-derive", "dep:vs-dir"]
+config = ["dep:conf", "dep:gdac-derive", "dep:vs-dir"]
 
 [dependencies]
-clap = { version = "4.5", optional = true }
+conf = { version = "=0.4.5", optional = true }
 gdac-derive = { version = "0.1.0", path = "../gdac-derive", optional = true }
 mlua.workspace = true
 serde.workspace = true
@@ -20,13 +20,8 @@ thiserror.workspace = true
 vs-dir = { git = "https://github.com/victoryforphil/AutonomyAge.git", rev = "19a68625e08ae487ca0277f9b27607c632bf85ef", optional = true }
 
 [dev-dependencies]
-conf = "0.4.5"
 mlua = { workspace = true, features = ["macros"] }
 
 [[example]]
 name = "layered"
-required-features = ["config"]
-
-[[example]]
-name = "conf_adapter"
 required-features = ["config"]

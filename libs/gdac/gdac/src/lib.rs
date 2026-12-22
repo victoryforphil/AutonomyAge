@@ -20,20 +20,17 @@ extern crate self as gdac;
 #[cfg(feature = "config")]
 mod config;
 mod de;
+#[cfg(feature = "config")]
 mod document;
 pub mod error;
 mod load;
 pub mod prelude;
 
 #[cfg(feature = "config")]
-pub use config::{default_config_path, parse, parse_with_file, Config, ConfigBuilder, ConfigError};
-#[cfg(feature = "config")]
-#[doc(hidden)]
-pub use config::{Field, ValueKind};
-pub use document::LuaDocument;
+pub use config::{parse, parse_with_file, Config, ConfigBuilder, ConfigError};
 pub use error::{Error, Result};
 #[cfg(feature = "config")]
-pub use gdac_derive::{config, Config};
+pub use gdac_derive::config;
 pub use load::{from_file, from_file_with, from_str, from_str_with};
 pub use mlua;
 pub use serde;

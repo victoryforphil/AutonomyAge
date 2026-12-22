@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
-description = "Derive configuration source metadata for GDAC"
+description = "GDAC's attribute macro for Serde and conf configuration"
 
 [lib]
 proc-macro = true

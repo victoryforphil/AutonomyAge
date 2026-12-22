@@ -1,0 +1,39 @@
+---
+title: GDAC Gen 2 notes
+type: notes
+status: active
+---
+
+# GDAC Gen 2 notes
+
+Define one typed Rust config and load it from Lua, CLI flags, and environment variables. Start with the `#[gdac::config]` macro and `let args: Server = gdac::parse_with_file(None);`. Keep direct Serde loading available for apps that only need Lua.
+
+## Product decisions
+
+- Keep the main app example to one public config struct and one parse call. Use `gdac::parse()` for argv and env with an optional `--config` flag. Use `gdac::parse_with_file(Option<&Path>)` when the app expects a file.
+- Resolve the file from `--config`, then an explicit `Some(path)`. With `None`, check the app's prefixed `CONFIG` env var, then `config.lua` in the `.vs` directory selected by `vs-dir`. Use the runtime locator in the layered example so app code can run from outside a Cargo checkout.
+- Resolve values in the order CLI, env, Lua, then `conf` defaults. Keep `-h` and `--help` usable without reading config or running setup. Keep builder methods for explicit test inputs, error handling, and Rust userdata.
+- Keep three examples in the guide. `layered` shows all three inputs in one run. `service` shows nested Serde data and validation. `defaults` shows Lua using an object supplied by Rust. Inline Lua stays in the crate doctest.
+- Prefer GDAC's wrapper for the main workflow. Keep Serde's derives in the Lua-only schema and `mlua`'s userdata macros in the Rust interop example so readers can recognize the underlying APIs.
+
+## Why `conf`
+
+The first GDAC loader generated Clap flags and merged source values into a Lua table. [PR #3](https://github.com/victoryforphil/gdac/pull/3) tested using `conf`'s builder with GDAC's Lua table deserializer. It preserved CLI and env layering and showed where the libraries differ. PR #3 was merged into [PR #2](https://github.com/victoryforphil/gdac/pull/2), and the wrapper adopted `conf` as the default CLI frontend.
+
+- `conf` builds on Clap for flags and help and provides its own configuration defaults and validation. Standard `#[serde(...)]` attributes still control `from_file` and `from_str`. Use `#[conf(validation_predicate = validate)]` for checks on layered settings, and call the same Rust validator from Serde if both paths need it.
+- Upstream `Conf` code generation currently needs a public config struct and a direct `conf` dependency because it refers to `::conf`. The wrapper hides its generated CLI helper type and keeps the Lua document adapter internal.
+- Reuse the generated argument parser to find `--config` before evaluating Lua. Reading the matched argument avoids treating a literal `--config` value passed to another option as a file instruction. `conf` is pinned to 0.4.5 because this preflight uses its hidden parser API.
+- `conf` takes one Serde document per parse. A future provider can choose a different format before that step. Combining multiple files would also need a merge policy.
+
+## Review feedback
+
+- Astra recommended keeping the wrapper type out of the module namespace, checking the parsed flag value, and using `conf` as a direct dependency until upstream supports crate-path overrides.
+- Claude Opus confirmed the three-example sequence and found an option collision that could panic. File-selection flags and env names are now checked before building the parser. Help names the expected values, and service validation failures show the field path in a readable error.
+- An absent discovered `config.lua` leaves args and env available. An explicitly named file still returns a read error if it is missing. `vs-dir` can create the selected directory and uses the real process environment during discovery, even when builder env inputs are injected for tests.
+
+## Format source experiment
+
+- Astra 6 built the JSON, TOML, and YAML prototype on `vfp/agent/gdac-formats` at `f62d3ff`. The example and `FORMAT_EXPERIMENT.md` are in that worktree.
+- A `DocumentSource` lends each format's native Serde deserializer to a generic consumer. The same consumer works with Lua and can hand the document to `conf`. This avoids a shared JSON value tree and preserves format details such as TOML datetimes. The parser dependencies are opt-in.
+- The consumer API adds boilerplate, and text documents reparse when consumed again. Try putting the consumer inside GDAC's builder before making the trait part of the default public API. Keep selection and precedence in the same place as the current Lua path.
+- A separate UX question is whether upstream can support a crate-path override so apps can use `#[gdac::config]` with only the GDAC dependency.

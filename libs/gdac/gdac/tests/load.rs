@@ -71,7 +71,7 @@ fn loads_values_from_rust_userdata() -> gdac::Result<()> {
 
 #[test]
 fn reports_setup_failures_with_input_context() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/server.lua");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/server.lua");
     let err =
         from_file_with::<Server>(&path, |_| Err(mlua::Error::runtime("defaults unavailable")))
             .unwrap_err();
@@ -105,7 +105,7 @@ fn distinguishes_execution_from_invalid_returns() {
 
 #[test]
 fn preserves_file_and_field_context() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/server.lua");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/server.lua");
     let err = from_file::<BTreeMap<String, bool>>(&path).unwrap_err();
     assert!(err.to_string().contains(&*path.to_string_lossy()));
     let Error::Deserialize { source, .. } = err else {
