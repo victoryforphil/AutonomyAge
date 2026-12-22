@@ -1,9 +1,9 @@
 [workspace]
 members = [
+    "labs/lab-zenoh-poc",
     "libs/vs-data-store",
     "libs/vs-wtf",
     "libs/vs-broker",
     "libs/vs-dir",
     "libs/vs-logging",
 ]
-
