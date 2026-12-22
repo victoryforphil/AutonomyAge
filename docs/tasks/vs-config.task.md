@@ -3,10 +3,10 @@ title: vs-config implementation
 type: task
 key: vs-config
 branch: vfp/agent/feature/vs-config
-pr: pending
+pr: https://github.com/victoryforphil/AutonomyAge/pull/61
 desc: Add typed startup configuration and migrate the broker TCP CLIs.
 status: active
-update: Design drafted and crate implementation underway
+update: Crate, examples, and TCP migration verified. Protobuf build helper under review.
 last_updated: 2026-12-22
 ---
 
@@ -18,10 +18,12 @@ in GDAC.
 ## Todos
 
 - [x] Document requirements and input precedence.
-- [ ] Implement the crate and runnable examples.
-- [ ] Migrate the broker TCP client and server.
-- [ ] Verify the feature matrix and command-line compatibility.
+- [x] Implement the crate and runnable examples.
+- [x] Migrate the broker TCP client and server.
+- [x] Verify the feature matrix and command-line compatibility.
+- [ ] Port the GDAC Protobuf build helper and verify the combined PR.
 
 ## Links
 
 - [vs-config design](../designs/vs-config.design.md)
+- [GDAC Protobuf prototype](https://github.com/victoryforphil/gdac/pull/4)

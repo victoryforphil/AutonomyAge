@@ -1,0 +1,10 @@
+# Shared by every project on this machine.
+listen:
+  host: 0.0.0.0
+workers:
+  min: 2
+  max: 12
+tags: [shared, global]
+upstreams:
+  auth: auth.internal:7000
+  store: store.internal:7001

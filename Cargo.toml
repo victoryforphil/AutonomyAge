@@ -5,5 +5,7 @@ members = [
     "libs/vs-broker",
     "libs/vs-dir",
     "libs/vs-logging",
+    "libs/vs-config",
+    "libs/vs-config/derive",
 ]
 

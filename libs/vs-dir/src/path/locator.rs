@@ -34,12 +34,17 @@ impl<'a> DirLocator<'a> {
             .ok_or_else(|| anyhow!("neither HOME nor USERPROFILE is set"))
     }
 
-    /// Resolve and create the app directory using this order:
-    /// configured env base, cwd, Git root, Cargo crate root, then home.
+    /// Resolve the app directory and create it if needed.
     pub fn app_dir(&self) -> Result<PathBuf> {
+        self.ensure_dir(&self.app_dir_path()?)
+    }
+
+    /// Resolve the app directory path without creating it.
+    /// Prefer the configured env base, cwd, Git root, Cargo crate root, then home.
+    pub fn app_dir_path(&self) -> Result<PathBuf> {
         let dot = self.config.dot_path()?;
         if let Some(base) = self.config.env_base(&self.cwd) {
-            return self.ensure_dir(&base.join(&dot));
+            return Ok(base.join(&dot));
         }
 
         for base in self.project_bases() {
@@ -49,7 +54,7 @@ impl<'a> DirLocator<'a> {
             }
         }
 
-        self.ensure_dir(&Self::home_dir()?.join(dot))
+        Ok(Self::home_dir()?.join(dot))
     }
 
     /// Resolve and create the app logs directory.

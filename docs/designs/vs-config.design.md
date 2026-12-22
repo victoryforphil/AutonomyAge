@@ -10,6 +10,32 @@ Use one typed Rust struct for startup settings. Field definitions carry defaults
 help, and input naming so applications can accept flags, environment variables,
 and structured files without maintaining separate schemas.
 
+## Application API
+
+```rust
+#[vs_config::config]
+struct ServerArgs {
+    /// TCP port to listen on.
+    #[vs_config::field(short, default = 3000)]
+    port: u16,
+}
+
+let args: ServerArgs = vs_config::parse();
+```
+
+The macro implements `Config` and adds Serde deserialization. The binary name
+sets the environment prefix unless the struct sets `env_prefix`. The field
+above accepts `-p`, `--port`, and `SERVER_PORT` in a binary named `server`.
+The same definition supplies help and fallback values.
+
+| Entry point | Source selection |
+| --- | --- |
+| `parse()` | Process argv and env, with `--config` when a parser feature is enabled. |
+| `parse_with_file(Some(path))` | Same, with the path as the fallback when `--config` is absent. |
+| `parse_with_file(None)` | Same, with `<PREFIX>CONFIG` or optional discovery as a fallback. |
+| `from_files(paths)` | Explicit file layers plus defaults and validation. |
+| `Loader::new().files(paths).try_load()` | Explicit layers with process or injected argv and env. `--config` replaces the file list. |
+
 ## Requirements
 
 - Make CLI and environment input the default. Expose a typed parse call and keep
@@ -43,6 +69,19 @@ errors. An absent discovered file leaves CLI and environment input available.
 Use JSON or YAML for data-only files. Lua accepts executable configuration and
 is intended for trusted scripts.
 
+## Implementation
+
+Clap's public builder parses flags and handles help before any file work.
+The macro records input names and Serde keys on the authored struct. The loader
+merges file, environment, and CLI values, fills defaults, then deserializes and
+validates the result. JSON, YAML, Lua, and directory discovery are independent
+Cargo features.
+
+The public builder lets applications depend on `vs-config` alone. GDAC's
+`conf` integration requires a direct `conf` dependency and a hidden parser
+API to inspect file selection. `vs-config` takes the startup interface and
+precedence lessons from GDAC while keeping those implementation choices local.
+
 ## Integration
 
 Migrate the broker TCP client and server on `main`, keeping `-a`, `-p`,
@@ -50,9 +89,10 @@ Migrate the broker TCP client and server on `main`, keeping `-a`, `-p`,
 environment overrides. Library-specific settings such as `vs-dir`'s directory
 policy stay with their owning crate.
 
-Use the examples to show the minimal parser, nested file layering, and a Lua
-file backed by Rust. Environment overrides come from the process environment.
-Shell fixtures provide repeatable example runs.
+The [hello example](../../libs/vs-config/examples/hello.rs) shows the minimal
+parser. The [layered example](../../libs/vs-config/examples/layered/main.rs)
+combines nested settings from YAML, JSON, and a Lua file backed by Rust userdata.
+Environment overrides come from the process environment.
 
 ## Reference
 

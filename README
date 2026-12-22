@@ -12,6 +12,7 @@ libs/
   vs-wtf        Core time primitives (Timepoint, Timespan, Timecode)
   vs-data-store  In-memory datastore + bucketed primitives + topics + serde
   vs-broker     Broker / commander node system on top of the datastore
+  vs-config     Typed startup settings from CLI, environment, and optional files
 ```
 
 ## Crates
@@ -29,6 +30,13 @@ and benchmarks (`divan`).
 The broker. Builds on `vs-data-store` + `vs-wtf` to provide a broker node,
 commanders, task definitions, and TCP/channel adapters. Ships two binaries:
 `broker_tcp_server` and `broker_tcp_client`.
+
+### vs-config
+
+Define startup settings in one Rust struct. Load flags and environment variables
+by default, and enable JSON, YAML, or Lua for file-based settings.
+See the [quick start](libs/vs-config/README.md) and
+[design](docs/designs/vs-config.design.md).
 
 ## Building
 
