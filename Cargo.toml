@@ -6,6 +6,7 @@ members = [
     "libs/vs-dir",
     "libs/vs-logging",
     "libs/vs-config",
+    "libs/vs-config/build",
     "libs/vs-config/derive",
+    "libs/vs-config/examples/proto",
 ]
-

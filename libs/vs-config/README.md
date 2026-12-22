@@ -21,6 +21,8 @@ In a binary named `broker_tcp_server`, `port` accepts `-p`, `--port`, and
 `BROKER_TCP_SERVER_PORT`. Doc comments become `--help` text. Applications need
 no direct Clap or Serde dependency.
 
+To define settings in a Protobuf schema instead, use [vs-config-build](build).
+
 ```sh
 HELLO_NAME=Ada cargo run -p vs-config --example hello
 cargo run -p vs-config --example layered --all-features -- --help
