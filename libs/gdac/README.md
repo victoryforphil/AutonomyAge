@@ -6,12 +6,19 @@ Configure Rust structs with Lua 5.4. Write the schema with Serde, compute values
 
 ## Quick start
 
-Use a current stable Rust toolchain and a C compiler. `mlua` builds vendored Lua; no system Lua installation is needed. For an application beside this checkout, add:
+Use a current stable Rust toolchain and a C compiler. `mlua` builds Lua from vendored source. For an application beside this checkout, add the dependencies below.
 
 ```toml
 [dependencies]
 gdac = { path = "../gdac/gdac" }
 serde = { version = "1", features = ["derive"] }
+```
+
+Save this script as `config.lua`.
+
+```lua
+local base = 8000
+return { port = base + 80 }
 ```
 
 ```rust
@@ -23,13 +30,13 @@ struct Server {
 }
 
 fn main() -> gdac::Result<()> {
-    let server: Server = gdac::from_str("local base = 8000; return { port = base + 80 }")?;
+    let server: Server = gdac::from_file("config.lua")?;
     assert_eq!(server.port, 8080);
     Ok(())
 }
 ```
 
-For files, use `gdac::from_file(path)` with the same type annotation. Files must be UTF-8. Lua resolves relative file paths from the process working directory, not the script directory. See [server.rs](gdac/examples/server.rs) and [server.lua](gdac/examples/server.lua).
+Run the application from the directory containing `config.lua`. Files must be UTF-8. Relative paths resolve from the process working directory. For Lua source embedded in Rust, use `gdac::from_str`. [Embedded string example](gdac/examples/embedded.rs)
 
 ## Lua to Serde
 
@@ -47,7 +54,7 @@ Match `gdac::Error` to distinguish `Read` (path and I/O error), `Lua` (compilati
 
 ## Run the examples
 
-From the workspace root:
+Run these commands from the workspace root.
 
 ```sh
 cargo run --example server
@@ -56,13 +63,15 @@ cargo run --example cluster
 cargo run --example outputs
 cargo run --example validation
 cargo run --example diagnostics
+cargo run --example embedded
 ```
 
-- `server` loads a file, defaults TLS to false and rejects unknown fields. Replace the path with your own file to try another configuration.
-- `cluster` generates nested worker lists and a label map in Lua.
-- `outputs` selects tagged enum variants with optional rotation settings.
-- `validation` checks a cross-field constraint with `TryFrom`.
-- `diagnostics` handles intentionally invalid scripts and prints the failing field path.
+- `server` defaults TLS to false and rejects unknown fields. Pass your own file path to try another configuration. [server.lua](gdac/examples/server.lua)
+- `cluster` generates a worker list and a label map in Lua. [cluster.lua](gdac/examples/cluster.lua)
+- `outputs` selects tagged enum variants with optional rotation settings. [outputs.lua](gdac/examples/outputs.lua)
+- `validation` checks a cross-field constraint with `TryFrom`. [Valid config](gdac/examples/validation.lua) · [Invalid config](gdac/examples/validation_invalid.lua)
+- `diagnostics` loads intentionally invalid scripts and reports syntax, runtime, return-value, and field errors. [Lua fixtures](gdac/examples/diagnostics/)
+- `embedded` passes an inline Lua string to `from_str`. [embedded.rs](gdac/examples/embedded.rs)
 
 ## Development
 

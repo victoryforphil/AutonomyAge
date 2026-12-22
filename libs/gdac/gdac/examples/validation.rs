@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -22,10 +24,13 @@ impl TryFrom<Bounds> for Window {
 }
 
 fn main() -> gdac::Result<()> {
-    let window: Window = gdac::from_str("return { start = 3, ['end'] = 12 }")?;
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
+    let window: Window = gdac::from_file(examples.join("validation.lua"))?;
     println!("window: {:?}", window.0);
-    if let Err(err) = gdac::from_str::<Window>("return { start = 12, ['end'] = 3 }") {
-        println!("rejected: {err}");
+    match gdac::from_file::<Window>(examples.join("validation_invalid.lua")) {
+        Err(err @ gdac::Error::Deserialize { .. }) => println!("rejected: {err}"),
+        Err(err) => return Err(err),
+        Ok(window) => println!("unexpectedly accepted: {:?}", window.0),
     }
     Ok(())
 }

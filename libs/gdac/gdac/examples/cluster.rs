@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, path::Path};
 
 use serde::Deserialize;
 
@@ -15,15 +15,8 @@ struct Node {
 }
 
 fn main() -> gdac::Result<()> {
-    let cluster: Cluster = gdac::from_str(
-        r#"
-        local nodes = {}
-        for i = 1, 3 do
-            nodes[i] = { name = 'worker-' .. i, ports = {8000+i, 9000+i} }
-        end
-        return { nodes = nodes, labels = { region = 'west', stage = 'dev' } }
-    "#,
-    )?;
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/cluster.lua");
+    let cluster: Cluster = gdac::from_file(path)?;
     println!("{:?}", cluster.labels);
     for node in cluster.nodes {
         println!("{}: {:?}", node.name, node.ports);

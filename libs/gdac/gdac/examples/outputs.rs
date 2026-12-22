@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -11,15 +13,8 @@ enum Output {
 }
 
 fn main() -> gdac::Result<()> {
-    let outputs: Vec<Output> = gdac::from_str(
-        r#"
-        return {
-            { kind = 'console' },
-            { kind = 'file', path = 'events.log', rotate_mb = 16 },
-            { kind = 'file', path = 'audit.log' },
-        }
-    "#,
-    )?;
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/outputs.lua");
+    let outputs: Vec<Output> = gdac::from_file(path)?;
     for output in outputs {
         match output {
             Output::Console => println!("console"),
