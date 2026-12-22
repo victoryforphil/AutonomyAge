@@ -1,4 +1,3 @@
-#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 mod overlay;
 
 use std::{
@@ -12,9 +11,8 @@ use std::{
 use conf::Conf;
 #[cfg(feature = "lua")]
 use mlua::Lua;
-use serde::de::DeserializeOwned;
+use serde::{de::DeserializeOwned, Serialize};
 
-#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 use self::overlay::Overlay;
 #[cfg(feature = "lua")]
 use crate::lua::LuaDocument;
@@ -78,17 +76,23 @@ pub trait Config: DeserializeOwned {
     #[doc(hidden)]
     fn from_args(args: Self::Args) -> Self;
 
+    #[doc(hidden)]
+    fn with_defaults(builder: ConfigBuilder<'_, Self>) -> ConfigBuilder<'_, Self> {
+        builder
+    }
+
     /// Build a loader using process arguments and environment by default.
     fn builder<'a>() -> ConfigBuilder<'a, Self> {
-        ConfigBuilder {
+        Self::with_defaults(ConfigBuilder {
             file: FileSource::Paths(Vec::new()),
             args: None,
             env: None,
+            defaults: None,
             #[cfg(feature = "lua")]
             setup: Box::new(|_| Ok(())),
             lifetime: PhantomData,
             config: PhantomData,
-        }
+        })
     }
 }
 
@@ -122,6 +126,7 @@ pub struct ConfigBuilder<'a, C> {
     file: FileSource,
     args: Option<Vec<OsString>>,
     env: Option<HashMap<OsString, OsString>>,
+    defaults: Option<fn() -> crate::Result<serde_value::Value>>,
     #[cfg(feature = "lua")]
     setup: Setup<'a>,
     // Keeps `'a` in use when the Lua setup closure is compiled out.
@@ -150,6 +155,17 @@ pub enum ConfigError {
 }
 
 impl<'a, C: Config> ConfigBuilder<'a, C> {
+    /// Use the Serde representation of `C::default()` as the base document.
+    /// Selected files merge over these values, then environment and CLI override
+    /// the merged document. Serialized keys must match the file configuration.
+    pub fn defaults(mut self) -> Self
+    where
+        C: Default + Serialize,
+    {
+        self.defaults = Some(crate::merge::defaults::<C>);
+        self
+    }
+
     /// Use this file unless `--config` specifies a different path.
     pub fn file(self, path: impl Into<PathBuf>) -> Self {
         self.files([path])
@@ -243,16 +259,10 @@ impl<'a, C: Config> ConfigBuilder<'a, C> {
             None => self.file.fallback(vars.get(OsStr::new(C::CONFIG_ENV)))?,
         };
         let builder = C::Args::conf_builder().args(args).env(vars);
-        let parsed = match paths.as_slice() {
-            [] => builder.try_parse()?,
-            #[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
-            [_, _, ..] => crate::merge::read(
-                &paths,
-                Overlay(builder),
-                #[cfg(feature = "lua")]
-                self.setup,
-            )?,
-            [path, ..] => match Format::from_path(path)? {
+        let defaults = self.defaults.map(|load| load()).transpose()?;
+        let parsed = match (defaults, paths.as_slice()) {
+            (None, []) => builder.try_parse()?,
+            (None, [path]) => match Format::from_path(path)? {
                 #[cfg(feature = "lua")]
                 Format::Lua => {
                     let document = LuaDocument::from_file_with(path, self.setup)?;
@@ -265,6 +275,13 @@ impl<'a, C: Config> ConfigBuilder<'a, C> {
                 #[cfg(feature = "json")]
                 Format::Json => text::json(path, Overlay(builder))?,
             },
+            (defaults, paths) => crate::merge::read(
+                paths,
+                defaults,
+                Overlay(builder),
+                #[cfg(feature = "lua")]
+                self.setup,
+            )?,
         };
         Ok(C::from_args(parsed))
     }

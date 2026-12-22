@@ -38,6 +38,100 @@ fn fixture(name: &str, format: &str) -> PathBuf {
 }
 
 #[test]
+fn accepts_a_config_type_named_args() -> Result<(), ConfigError> {
+    #[gdac::config]
+    pub struct Args {
+        name: String,
+    }
+
+    let args = Args::builder()
+        .args(["hello", "--name", "Ada"])
+        .try_parse()?;
+    assert_eq!(args.name, "Ada");
+    Ok(())
+}
+
+#[gdac::config(env_prefix = "DEMO_", defaults)]
+#[serde(default)]
+pub struct DemoConfig {
+    #[gdac::field(conf(flatten, prefix = "listen"))]
+    listen: ListenConfig,
+    tls: bool,
+    label: Option<String>,
+    #[gdac::field(conf(repeat, long, env))]
+    peers: Vec<u16>,
+}
+
+#[gdac::config(env_prefix = "")]
+#[derive(gdac::serde::Serialize)]
+pub struct ListenConfig {
+    host: String,
+    #[gdac::field(serde(rename = "tcp_port"))]
+    port: u16,
+}
+
+impl Default for DemoConfig {
+    fn default() -> Self {
+        Self {
+            listen: ListenConfig {
+                host: "localhost".into(),
+                port: 8000,
+            },
+            tls: true,
+            label: Some("base".into()),
+            peers: vec![1, 2],
+        }
+    }
+}
+
+#[test]
+fn rust_defaults_supply_fields_beneath_args_and_environment() -> Result<(), ConfigError> {
+    let defaults = DemoConfig::builder()
+        .args(["demo"])
+        .env([] as [(&str, &str); 0])
+        .try_parse()?;
+    assert_eq!(defaults.listen.host, "localhost");
+    assert_eq!(defaults.listen.port, 8000);
+    assert!(defaults.tls);
+    assert_eq!(defaults.label.as_deref(), Some("base"));
+    assert_eq!(defaults.peers, [1, 2]);
+
+    let overridden = DemoConfig::builder()
+        .args(["demo", "--listen-port", "8100"])
+        .env([("DEMO_TLS", "false"), ("DEMO_LABEL", "env")])
+        .try_parse()?;
+    assert_eq!(overridden.listen.port, 8100);
+    assert!(!overridden.tls);
+    assert_eq!(overridden.label.as_deref(), Some("env"));
+    Ok(())
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn partial_lua_inherits_rust_defaults() -> Result<(), ConfigError> {
+    let script = Path::new(env!("CARGO_TARGET_TMPDIR")).join("rust_defaults.lua");
+    std::fs::write(
+        &script,
+        "return { listen = { tcp_port = 8080 }, peers = {} }",
+    )
+    .unwrap();
+
+    let config = DemoConfig::builder()
+        .file(script)
+        .args(["demo"])
+        .env([] as [(&str, &str); 0])
+        .try_parse()?;
+    assert_eq!(config.listen.host, "localhost");
+    assert_eq!(config.listen.port, 8080);
+    assert!(config.peers.is_empty());
+
+    let direct: DemoConfig = gdac::from_str("return { tls = false }")?;
+    assert_eq!(direct.listen.port, 8000);
+    assert!(!direct.tls);
+    Ok(())
+}
+
+#[test]
 fn applies_cli_over_env_over_file_over_conf_defaults() -> Result<(), ConfigError> {
     for format in FORMATS {
         let file = fixture("server", format);

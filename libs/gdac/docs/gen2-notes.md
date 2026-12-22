@@ -6,15 +6,16 @@ status: active
 
 # GDAC Gen 2 notes
 
-Define one typed Rust config and load it from a Lua, YAML, or JSON file, CLI flags, and environment variables. Start with the `#[gdac::config]` macro and `let args: Server = gdac::parse_with_file(None);`. Keep direct Serde loading available for apps that only need a file.
+Define one typed Rust config and load it from a Lua, YAML, or JSON file, CLI flags, and environment variables. Start with the `#[gdac::config]` macro and `let args: ServerConfig = gdac::parse_with_file(None);`. Keep direct Serde loading available for apps that only need a file.
 
 ## Product decisions
 
 - Keep the main app example to one public config struct and one parse call. Use `gdac::parse()` for argv and env with an optional `--config` flag. Use `gdac::parse_with_file(Option<&Path>)` when the app expects a file.
 - Resolve the file from `--config`, then an explicit `Some(path)`. With `None`, check the app's prefixed `CONFIG` env var, then look for `.vs/config.*` if `discovery` is enabled. Use the runtime locator when an app needs automatic file selection outside a Cargo checkout.
-- Resolve values in the order CLI, env, file, then `conf` defaults. Keep `-h` and `--help` usable without reading config or running setup. Keep builder methods for explicit test inputs, error handling, and Rust userdata.
+- Resolve values in the order CLI, env, files, the optional Rust default document, then `conf` field defaults. Keep `-h` and `--help` usable without reading files, evaluating `Default`, or running setup. Keep builder methods for explicit test inputs, error handling, and Rust userdata.
 - Use three runnable crates under `examples/`. `hello` shows the shortest `gdac::parse()` setup. `server` adds nested settings, defaults, range validation, dotenv, and optional file formats. `lua-userdata` shows Lua calling an object supplied by Rust. Inline Lua stays in the crate doctest.
-- Prefer GDAC's wrapper for the CLI and env demos. Use a Serde struct and `mlua`'s userdata macros in the interop demo to show direct loading.
+- Name example types for the app or module they configure, such as `HelloArgs` or `ServerConfig`. Give the server and Lua userdata demos an `args.rs` file for the config type. Keep `HelloArgs` in `main.rs` so the smallest example fits in one file.
+- Use GDAC's wrapper for CLI, env, and file input in the server and Lua userdata demos. In the userdata demo, `ServiceConfig` also derives `mlua::UserData` so the setup hook can give Lua `ServiceConfig::default()` directly. Use `#[gdac::field(...)]` to pass options to the underlying derives.
 
 ## Why `conf`
 
@@ -54,8 +55,15 @@ YAML and JSON shipped from the prototype above. TOML did not.
 
 - Pass paths to `gdac::from_files` for direct Serde loading or to `.files(...)` on the CLI/env builder. The caller orders the layers, for example home config first and project config second. Filename suffixes can differ when the corresponding formats are enabled.
 - Merge nested maps by key and let the later value replace earlier scalars and sequences. Deserialize the final document so partial files can supply different pieces of the same config. CLI and environment values still have priority over the file layer. The server demo exposes the ordered list through `APP_CONFIG_FILES`.
+- `#[gdac::config(defaults)]` seeds that merge with the serialized Rust `Default` before the files. A script can leave fields out and GDAC will fill them from the base. Lua userdata access to defaults is optional and uses the same Rust type in the example.
 
 ## Ideas to explore
 
 - Add `--explain-config` to show each field's winning source with sensitive values redacted.
 - Add `--init-config` to write a starter file from defaults and field help when the schema exposes them.
+
+## Editor completion
+
+- In Zed, set `lsp.rust-analyzer.initialization_options.cargo.features` to `["gdac-example-lua-userdata/lua"]` to include the Lua userdata binary in Rust analysis. Rust-analyzer then completes macro-generated methods such as `ServiceConfig::builder()` and the fields on its parsed result. [Zed Rust support](https://zed.dev/docs/languages/rust)
+- LuaLS completes the injected userdata from a `---@meta` definition file and the returned config table from a `---@type` annotation. The two Lua types can expose different members even when they share one Rust struct. [Example definitions](../examples/lua-userdata/types/service.d.lua) · [LuaLS definition files](https://luals.github.io/wiki/definition-files/)
+- For future generated stubs, `mlua-extras` can emit definitions from typed userdata registrations. Generating file config shapes needs separate Serde-aware metadata, such as Schemars. [mlua-extras](https://docs.rs/crate/mlua-extras/12.0.0) · [Schemars](https://docs.rs/schemars/latest/schemars/)

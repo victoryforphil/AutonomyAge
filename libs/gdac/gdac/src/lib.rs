@@ -14,11 +14,11 @@
 //! use serde::Deserialize;
 //!
 //! #[derive(Deserialize)]
-//! struct Server {
+//! struct ServerConfig {
 //!     port: u16,
 //! }
 //!
-//! let server: Server = gdac::from_str("local base = 8000; return { port = base + 80 }")?;
+//! let server: ServerConfig = gdac::from_str("local base = 8000; return { port = base + 80 }")?;
 //! assert_eq!(server.port, 8080);
 //! # Ok::<(), gdac::Error>(())
 //! ```
@@ -32,10 +32,20 @@ mod format;
 mod load;
 #[cfg(feature = "lua")]
 mod lua;
-#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
+#[cfg(any(
+    feature = "config",
+    feature = "lua",
+    feature = "yaml",
+    feature = "json"
+))]
 mod merge;
 pub mod prelude;
-#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
+#[cfg(any(
+    feature = "config",
+    feature = "lua",
+    feature = "yaml",
+    feature = "json"
+))]
 mod text;
 
 #[cfg(feature = "config")]

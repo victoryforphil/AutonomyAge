@@ -8,7 +8,7 @@ description = "Load typed Serde configuration from args, env, and optional Lua, 
 
 [features]
 default = ["config"]
-config = ["dep:conf", "dep:gdac-derive"]
+config = ["dep:conf", "dep:gdac-derive", "dep:serde-value"]
 discovery = ["config", "dep:vs-dir"]
 lua = ["dep:mlua", "dep:serde-value"]
 yaml = ["dep:serde-saphyr", "dep:serde-value"]

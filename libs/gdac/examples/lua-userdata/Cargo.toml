@@ -8,9 +8,9 @@ publish = false
 lua = ["gdac/lua", "dep:mlua"]
 
 [dependencies]
-gdac = { path = "../../gdac", default-features = false }
+conf = "=0.4.5"
+gdac = { path = "../../gdac" }
 mlua = { workspace = true, features = ["macros"], optional = true }
-serde.workspace = true
 
 [[bin]]
 name = "gdac-example-lua-userdata"

@@ -1,5 +1,6 @@
-return {
-    host = defaults.host,
-    port = defaults:port(80),
-    health_port = defaults:port(81),
+---@type ServiceConfig
+local config = {
+    port = defaults:port_with_offset(80),
 }
+
+return config

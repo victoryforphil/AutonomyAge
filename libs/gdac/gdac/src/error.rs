@@ -42,6 +42,11 @@ pub enum Error {
     #[error("{input}: expected exactly one returned Lua table, got {actual}")]
     Return { input: String, actual: String },
 
+    /// Rust defaults could not be represented as a configuration document.
+    #[cfg(feature = "config")]
+    #[error("cannot serialize Rust defaults: {0}")]
+    Defaults(#[source] Box<dyn std::error::Error + Send + Sync>),
+
     /// Invalid YAML or JSON syntax, invalid configuration data, or a mismatch
     /// with the requested type. The source has the field path when it is known.
     #[error("{input}: {source}")]

@@ -263,9 +263,9 @@ dependencies = [
 name = "gdac-example-lua-userdata"
 version = "0.1.0"
 dependencies = [
+ "conf",
  "gdac",
  "mlua",
- "serde",
 ]
 
 [[package]]

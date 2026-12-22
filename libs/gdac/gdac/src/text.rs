@@ -1,11 +1,14 @@
 //! Run Serde consumers against native text parsers and merged documents.
 
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 use std::marker::PhantomData;
 #[cfg(any(feature = "yaml", feature = "json"))]
 use std::path::Path;
 
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
+use serde::de::DeserializeOwned;
 use serde::{
-    de::{value, DeserializeOwned, Error as _},
+    de::{value, Error as _},
     Deserializer,
 };
 use serde_path_to_error::Track;
@@ -37,14 +40,17 @@ pub(crate) trait Consumer {
 }
 
 /// Deserialize an owned value with its Serde implementation.
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 pub(crate) struct Typed<T>(PhantomData<fn() -> T>);
 
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 impl<T> Default for Typed<T> {
     fn default() -> Self {
         Self(PhantomData)
     }
 }
 
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 impl<T: DeserializeOwned> Consumer for Typed<T> {
     type Output = T;
     type Error = Error;

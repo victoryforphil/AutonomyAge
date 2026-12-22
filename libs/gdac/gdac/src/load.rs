@@ -60,6 +60,7 @@ pub fn from_files<T: DeserializeOwned>(
         #[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
         [_, _, ..] => crate::merge::read(
             &paths,
+            None,
             crate::text::Typed::default(),
             #[cfg(feature = "lua")]
             |_| Ok(()),
