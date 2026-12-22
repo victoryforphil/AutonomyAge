@@ -151,6 +151,9 @@ SERVICE_PORT=8200 cargo run -p gdac-example-lua-userdata --features lua -- \
 
 The first command prints service port `8080` from Lua and health port `8001` from Rust. The second uses the env and CLI overrides. `#[gdac::config(defaults)]` supplies the fallback for omitted fields. The setup hook provides the userdata for scripts that want to call Rust.
 
+The [Protobuf experiment](docs/proto-config-experiment.md) generates a GDAC
+config struct from a `.proto` schema and runs it with flags, env, and Lua.
+
 Use `from_file_with`, `from_str_with`, or a config builder's `.setup(...)` to register userdata or functions. The builder's setup hook supports one Lua file in a merge. The userdata macros need `mlua` as a direct dependency with its `macros` feature. Apps can also implement `gdac::mlua::UserData` directly.
 
 **Load trusted Lua only.** GDAC executes scripts that can perform I/O, run processes, and call registered Rust functions. Each load starts with a fresh interpreter.
