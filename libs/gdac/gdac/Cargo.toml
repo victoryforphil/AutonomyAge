@@ -4,11 +4,12 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
-description = "Load typed Serde configuration from Lua 5.4, YAML, or JSON files"
+description = "Load typed Serde configuration from args, env, and optional Lua, YAML, or JSON files"
 
 [features]
-default = ["config", "lua"]
-config = ["dep:conf", "dep:gdac-derive", "dep:vs-dir"]
+default = ["config"]
+config = ["dep:conf", "dep:gdac-derive"]
+discovery = ["config", "dep:vs-dir"]
 lua = ["dep:mlua"]
 yaml = ["dep:serde-saphyr"]
 json = ["dep:serde_json"]

@@ -1,22 +1,22 @@
 # GDAC
 
-Define one Rust config struct. Set its fields in a Lua, YAML, or JSON file, override them with environment variables or CLI flags, and get a typed Rust value back. GDAC embeds Lua 5.4 by default, offers YAML and JSON as Cargo features, and uses `conf` for the CLI and env layers.
+Define one Rust config struct and set its fields with CLI flags or environment variables. Enable Lua, YAML, or JSON when you also want to load settings from a file. GDAC uses `conf` for the CLI and env layers.
 
 ## Start with one struct
 
-From the repository root, run the [layered example](gdac/examples/layered.rs). It reads TLS from Lua, the port from `APP_PORT`, and the host from `--host`.
+From the repository root, run the [layered example](gdac/examples/layered.rs). It reads the port from `APP_PORT` and the host from `--host`.
 
 ```sh
-APP_PORT=8200 cargo run --example layered -- --config gdac/examples/layered.lua --host 0.0.0.0
+APP_PORT=8200 cargo run --example layered -- --host 0.0.0.0
 ```
 
 ```text
-https://0.0.0.0:8200
+http://0.0.0.0:8200
 ```
 
-Try `cargo run --example layered -- --help` to see the generated flags. Help works without a config file and lists the file formats in the build.
+Try `cargo run --example layered -- --help` to see the generated flags. With a parser feature enabled, help also shows `--config` and the available formats.
 
-For your own app, use a current stable Rust toolchain. The default `lua` feature also needs a C compiler for vendored Lua. Add `gdac` and `conf` to your dependencies. The wrapper is GDAC's only required macro. The current upstream `Conf` derive resolves `conf` by crate name, so Cargo needs it as a direct dependency.
+For your own app, use a current stable Rust toolchain. Add `gdac` and `conf` to your dependencies. The wrapper is GDAC's only required macro. The current upstream `Conf` derive resolves `conf` by crate name, so Cargo needs it as a direct dependency.
 
 ```toml
 [dependencies]
@@ -36,40 +36,34 @@ pub struct Server {
 }
 
 fn main() {
-    let args: Server = gdac::parse_with_file(None);
+    let args: Server = gdac::parse();
     println!("{}:{}, tls={}", args.host, args.port, args.tls);
 }
 ```
 
-The corresponding [Lua file](gdac/examples/layered.lua) returns one table. Lua can compute values before returning it.
-
-```lua
-local base = 8000
-return { host = "127.0.0.1", port = base + 80, tls = true }
-```
-
 ## Choose file formats
 
-Each format is a Cargo feature, and a disabled format adds no dependencies. The file suffix selects the format.
+Enable the formats you want. The file suffix selects the parser.
 
-| Feature | Suffix | Default |
-| --- | --- | --- |
-| `lua` | `.lua` | yes |
-| `yaml` | `.yaml`, `.yml` | no |
-| `json` | `.json` | no |
+| Feature | Suffix |
+| --- | --- |
+| `lua` | `.lua` |
+| `yaml` | `.yaml`, `.yml` |
+| `json` | `.json` |
 
-The layered example accepts the same settings as [YAML](gdac/examples/layered.yaml) or [JSON](gdac/examples/layered.json).
+The layered example accepts the same settings as [Lua](gdac/examples/layered.lua), [YAML](gdac/examples/layered.yaml), or [JSON](gdac/examples/layered.json). The `lua` feature needs a C compiler for vendored Lua.
 
 ```sh
+cargo run --example layered --features lua -- --config gdac/examples/layered.lua
 cargo run --example layered --features yaml -- --config gdac/examples/layered.yaml
 cargo run --example layered --features json -- --config gdac/examples/layered.json
 ```
 
-To leave Lua out of your app, turn off the default features and keep `config` for the CLI and env layers.
+For an app with CLI, env, and YAML support, add `yaml` to the defaults.
 
 ```toml
 [dependencies]
-gdac = { path = "../gdac/gdac", default-features = false, features = ["config", "yaml"] }
+gdac = { path = "../gdac/gdac", features = ["yaml"] }
 conf = "0.4.5"
 ```
 
@@ -95,9 +89,11 @@ GDAC adds `long, env` to fields without a `#[conf(...)]` attribute. Include them
 | Call | File selection |
 | --- | --- |
 | `gdac::parse_with_file(Some(path))` | `--config FILE`, then `path` |
-| `gdac::parse_with_file(None)` | `--config FILE`, then `APP_CONFIG`, then `.vs/config.*` at the `vs-dir` location |
+| `gdac::parse_with_file(None)` | `--config FILE`, then `APP_CONFIG`, then `.vs/config.*` when `discovery` is enabled |
 
-`APP_CONFIG` follows the struct's env prefix. Without an explicit prefix, `Server` uses `SERVER_`. That variable and `--config` are reserved for selecting a file. `vs-dir` checks `.vs` under `VS_DIR_BASE`, the working directory, the Git root, the Cargo crate root, and finally home. It can create the selected directory. In that directory GDAC loads the first existing file of `config.lua`, `config.yaml`, `config.yml`, and `config.json`, skipping disabled formats. When none exists, GDAC proceeds with args and env. An explicit path must exist and resolves relative to the working directory.
+`APP_CONFIG` follows the struct's env prefix. Without an explicit prefix, `Server` uses `SERVER_`. That variable and `--config` are reserved for selecting a file. An explicit path must exist and resolves relative to the working directory.
+
+Enable `discovery` alongside a parser to look for `.vs/config.*` automatically. This feature uses `vs-dir` to find `.vs` under `VS_DIR_BASE`, the working directory, the Git root, the Cargo crate root, or home. In that directory GDAC takes the first existing `config.lua`, `config.yaml`, `config.yml`, or `config.json`, skipping disabled formats. When none exists, GDAC proceeds with args and env.
 
 Both parse helpers print errors and exit. To handle errors in Rust, import `gdac::Config` and use `Server::builder().discover_file().try_parse()` or set a fallback with `.file(path)`.
 
@@ -106,13 +102,13 @@ Both parse helpers print errors and exit. To handle errors in Rust, import `gdac
 The [service example](gdac/examples/service.rs) skips CLI layering and loads a regular Serde schema with `from_file`, which also accepts YAML and JSON files when those features are on. To explicitly load trusted Lua under a custom suffix, use `from_file_with`. The [service Lua file](gdac/examples/service.lua) generates workers, includes a map of labels, and selects logging outputs with a tagged enum. `TryFrom` checks that the port range starts before it ends.
 
 ```sh
-cargo run --example service
+cargo run --example service --features lua
 ```
 
 Point it at the [invalid config](gdac/examples/service_invalid.lua) to see a schema error. This command exits with an error naming the `port_range` field.
 
 ```sh
-cargo run --example service -- gdac/examples/service_invalid.lua
+cargo run --example service --features lua -- gdac/examples/service_invalid.lua
 ```
 
 In Lua, use string keys for Rust structs and maps and consecutive indices starting at 1 for lists. Lua strings, integers, floats, and booleans keep their types. Use `8080` for a Rust integer. Missing values can use `Option` or Serde defaults. See the crate doctest for [inline Lua with `from_str`](gdac/src/lib.rs).
@@ -141,7 +137,7 @@ cargo test -p gdac --no-default-features --features config,yaml
 cargo tree -p gdac -e normal --no-default-features --features config,yaml
 ```
 
-The default `config` feature enables the wrapper macro, CLI, env, and file discovery. Disable it to use only the direct Serde loaders. Features combine freely, so repeat the last two commands with other sets to check that a disabled format's parser (`mlua`, `serde-saphyr`, or `serde_json`) stays out. [Gen 2 design notes](docs/gen2-notes.md)
+The default `config` feature enables the wrapper macro, CLI, and env. Disable it to use a parser through the direct Serde loaders. Only `discovery` pulls in `vs-dir`. [Gen 2 design notes](docs/gen2-notes.md)
 
 ## License
 

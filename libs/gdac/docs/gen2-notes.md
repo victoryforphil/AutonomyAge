@@ -11,7 +11,7 @@ Define one typed Rust config and load it from a Lua, YAML, or JSON file, CLI fla
 ## Product decisions
 
 - Keep the main app example to one public config struct and one parse call. Use `gdac::parse()` for argv and env with an optional `--config` flag. Use `gdac::parse_with_file(Option<&Path>)` when the app expects a file.
-- Resolve the file from `--config`, then an explicit `Some(path)`. With `None`, check the app's prefixed `CONFIG` env var, then the first enabled `config.lua`, `config.yaml`, `config.yml`, or `config.json` in the `.vs` directory selected by `vs-dir`. Use the runtime locator in the layered example so app code can run from outside a Cargo checkout.
+- Resolve the file from `--config`, then an explicit `Some(path)`. With `None`, check the app's prefixed `CONFIG` env var, then look for `.vs/config.*` if `discovery` is enabled. Use the runtime locator when an app needs automatic file selection outside a Cargo checkout.
 - Resolve values in the order CLI, env, file, then `conf` defaults. Keep `-h` and `--help` usable without reading config or running setup. Keep builder methods for explicit test inputs, error handling, and Rust userdata.
 - Keep three examples in the guide. `layered` shows all three inputs in one run. `service` shows nested Serde data and validation. `defaults` shows Lua using an object supplied by Rust. Inline Lua stays in the crate doctest.
 - Prefer GDAC's wrapper for the main workflow. Keep Serde's derives in the Lua-only schema and `mlua`'s userdata macros in the Rust interop example so readers can recognize the underlying APIs.
@@ -42,7 +42,7 @@ The first GDAC loader generated Clap flags and merged source values into a Lua t
 
 YAML and JSON shipped from the prototype above. TOML did not.
 
-- `lua`, `yaml`, `json`, and `config` are independent Cargo features. `config` and `lua` stay the defaults. A disabled format adds no parser dependency, and the CLI wrapper works without Lua. The `defaults` example needs `lua-macros`, which replaced an unconditional `mlua` dev-dependency that put Lua in every test build.
+- `config` is the sole default feature and enables CLI and env. `lua`, `yaml`, and `json` opt in to their parsers independently. `discovery` adds `vs-dir` for automatic `.vs` lookup. Explicit file paths through `--config`, the builder, or the config env var work with a parser feature alone. The `defaults` example needs `lua-macros`, which replaced an unconditional `mlua` dev-dependency that put Lua in every test build.
 - The file suffix selects the format, so there is no public format or document type. The prototype's `DocumentSource` and `DocumentConsumer` traits became an internal `Consumer`.
 - File selection rejects unknown suffixes, including in `from_file`. A path without a suffix is still Lua when enabled, for inputs such as `/dev/stdin`. Use `from_file_with` to load trusted Lua from a custom suffix. That function, `from_str`, and `from_str_with` are always Lua.
 - The general builder methods are `file` and `discover_file`. The Lua-named methods remain as compatibility aliases. Automatic discovery uses a fixed order with Lua first and skips directory lookup entirely when no formats are enabled.

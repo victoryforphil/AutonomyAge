@@ -1,8 +1,9 @@
-//! Load owned Serde values from Lua 5.4, YAML, or JSON files.
+//! Load typed configuration from CLI flags and environment variables, with
+//! optional Lua 5.4, YAML, or JSON files.
 //!
-//! The `lua` (default), `yaml`, and `json` Cargo features each add one format,
-//! and [`from_file`] selects it by file suffix. The default `config` feature adds
-//! CLI flags and environment variables, and works with any set of formats.
+//! The default `config` feature adds CLI flags and environment variables.
+//! The `lua`, `yaml`, and `json` features each add a parser, and [`from_file`]
+//! selects the format by file suffix. `discovery` enables automatic `.vs` file lookup.
 //!
 //! Each Lua script runs in a fresh interpreter and must return exactly one table.
 //! This is not a sandbox: load trusted scripts only, because they can perform I/O

@@ -23,7 +23,10 @@ fn prefers_enabled_formats_in_a_fixed_order() -> Result<(), ConfigError> {
     let base =
         Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("discovery-{}", std::process::id()));
     env::set_var("VS_DIR_BASE", &base);
-    if !cfg!(any(feature = "lua", feature = "yaml", feature = "json")) {
+    if !cfg!(all(
+        feature = "discovery",
+        any(feature = "lua", feature = "yaml", feature = "json")
+    )) {
         fs::write(&base, "directory lookup would fail here").unwrap();
         let result = discover();
         fs::remove_file(base).unwrap();

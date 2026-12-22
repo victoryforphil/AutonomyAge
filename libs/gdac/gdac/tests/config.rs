@@ -119,7 +119,7 @@ fn shows_help_before_selecting_or_reading_a_file() {
         assert_eq!(help.exit_code(), 0);
         let help = help.to_string();
         assert!(help.contains("APP_LISTEN_PORT"));
-        assert!(help.contains("--config <FILE>"));
+        assert_eq!(help.contains("--config <FILE>"), !FORMATS.is_empty());
         for format in ["lua", "yaml", "json"] {
             let listed = help.contains(&format!(".{format}"));
             assert_eq!(listed, FORMATS.contains(&format), "{help}");

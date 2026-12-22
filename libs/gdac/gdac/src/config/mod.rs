@@ -30,9 +30,9 @@ pub fn parse<C: Config>() -> C {
 
 /// Parse as in [`parse`], using `--config` first, then `path` if supplied.
 /// With `None`, use the config path environment variable (for example
-/// `APP_CONFIG`), then the first existing `config.lua`, `config.yaml`,
-/// `config.yml`, or `config.json` under the `vs-dir` application directory.
-/// Formats whose Cargo feature is off are skipped.
+/// `APP_CONFIG`). The `discovery` feature then checks for the first enabled
+/// `config.lua`, `config.yaml`, `config.yml`, or `config.json` under the
+/// `vs-dir` application directory.
 pub fn parse_with_file<C: Config>(path: Option<&Path>) -> C {
     let mut builder = C::builder();
     builder.file = path.map_or(FileSource::Discover, |path| {
@@ -47,6 +47,7 @@ pub fn parse_with_file<C: Config>(path: Option<&Path>) -> C {
 /// # Errors
 /// Returns [`ConfigError::Locate`] if the application directory cannot be resolved
 /// or a candidate file cannot be checked.
+#[cfg(feature = "discovery")]
 fn default_config_path() -> Result<Option<PathBuf>, ConfigError> {
     if Format::EXTENSIONS.is_empty() {
         return Ok(None);
@@ -107,7 +108,10 @@ impl FileSource {
             Self::Path(path) => Ok(Some(path)),
             Self::Discover => match env_path.filter(|path| !path.is_empty()) {
                 Some(path) => Ok(Some(PathBuf::from(path))),
+                #[cfg(feature = "discovery")]
                 None => default_config_path(),
+                #[cfg(not(feature = "discovery"))]
+                None => Ok(None),
             },
         }
     }
@@ -154,7 +158,7 @@ impl<'a, C: Config> ConfigBuilder<'a, C> {
         self
     }
 
-    /// Discover the fallback file as in [`parse_with_file`] with `None`.
+    /// Use the config path env var and, with `discovery`, look for a default file.
     pub fn discover_file(mut self) -> Self {
         self.file = FileSource::Discover;
         self
@@ -178,8 +182,8 @@ impl<'a, C: Config> ConfigBuilder<'a, C> {
         self
     }
 
-    /// Replace the app environment with explicit key-value pairs. `vs-dir`
-    /// still uses the process environment for directory discovery.
+    /// Replace the app environment with explicit key-value pairs. With the
+    /// `discovery` feature, `vs-dir` uses the process environment for lookup.
     pub fn env<K, V>(mut self, vars: impl IntoIterator<Item = (K, V)>) -> Self
     where
         K: Into<OsString>,
@@ -267,10 +271,12 @@ fn config_arg<T: Conf>(
         .into_command()
         .mut_args(|arg| {
             if arg.get_id() == "_config" {
-                arg.value_name("FILE").help(format!(
-                    "Load configuration from a file (formats: {})",
-                    Format::supported()
-                ))
+                arg.value_name("FILE")
+                    .hide(Format::EXTENSIONS.is_empty())
+                    .help(format!(
+                        "Load configuration from a file (formats: {})",
+                        Format::supported()
+                    ))
             } else if let Some(flag) = arg.get_long().filter(|_| arg.get_action().takes_values()) {
                 let name = flag.to_ascii_uppercase();
                 arg.value_name(name)
