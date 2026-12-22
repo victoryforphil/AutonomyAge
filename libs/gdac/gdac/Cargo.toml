@@ -20,8 +20,13 @@ thiserror.workspace = true
 vs-dir = { git = "https://github.com/victoryforphil/AutonomyAge.git", rev = "19a68625e08ae487ca0277f9b27607c632bf85ef", optional = true }
 
 [dev-dependencies]
+conf = "0.4.5"
 mlua = { workspace = true, features = ["macros"] }
 
 [[example]]
 name = "layered"
+required-features = ["config"]
+
+[[example]]
+name = "conf_adapter"
 required-features = ["config"]

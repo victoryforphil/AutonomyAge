@@ -133,6 +133,18 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
+## Experiment using `conf`
+
+`LuaDocument` evaluates a file and presents its returned table as a Serde deserializer. This lets `conf` supply the CLI and env layers with `ConfBuilder::doc`. The same `layered.lua` used by GDAC's native example supplies TLS in the command below. The CLI supplies the host and the environment supplies the port. It prints `https://0.0.0.0:8200`.
+
+```sh
+APP_CONFIG=gdac/examples/layered.lua APP_PORT=8200 cargo run --example conf_adapter -- --host 0.0.0.0
+```
+
+Without `APP_CONFIG`, the example loads `config.lua` from the same `vs-dir` location as `gdac::parse_with_file(None)`. For scripts that call Rust userdata, register it with `LuaDocument::from_file_with(path, setup)`. `conf` uses its own field metadata and validation. A shared struct needs `conf` names and defaults defined in addition to any ordinary Serde attributes. The experiment tests that `#[serde(default)]` and struct-level `#[serde(try_from)]` are applied by the native Serde loader only. It also prepares the document before calling `conf` to parse arguments, so Lua runs before `conf` can handle `--help`.
+
+`conf` is a development dependency for the example and integration tests. [Rust example](gdac/examples/conf_adapter.rs) · [Comparison tests](gdac/tests/conf_adapter.rs)
+
 ## License
 
 The workspace manifest declares MIT, and [LICENSE](LICENSE) contains the GNU GPL v3 text. This discrepancy is unresolved.
