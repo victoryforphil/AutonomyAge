@@ -6,7 +6,7 @@ use anyhow::{anyhow, Context, Result};
 use tracing::Subscriber;
 use tracing_subscriber::{fmt, layer::SubscriberExt, registry};
 
-use crate::config::{env_filter, InitOptions};
+use crate::config::{env_filter, InitOptions, DEFAULT_FILTER};
 use crate::file::{open_log, LoggingGuard};
 use crate::pretty::PrettyFormat;
 
@@ -20,7 +20,6 @@ pub fn init_logging(options: InitOptions<'_>) -> Result<LoggingGuard> {
             .with_ansi(io::stdout().is_terminal() && env::var_os("NO_COLOR").is_none())
     });
     let file = fmt::layer()
-        .with_target(true)
         .with_file(true)
         .with_line_number(true)
         .with_thread_ids(true)
@@ -41,7 +40,7 @@ pub fn init_logging(options: InitOptions<'_>) -> Result<LoggingGuard> {
 /// or concurrently from tests, but not alongside another global initializer.
 pub fn init_logging_test() -> Result<()> {
     static INIT: LazyLock<Result<()>> = LazyLock::new(|| {
-        let subscriber = registry().with(env_filter("info")).with(
+        let subscriber = registry().with(env_filter(DEFAULT_FILTER)).with(
             fmt::layer()
                 .event_format(PrettyFormat)
                 .with_ansi(false)

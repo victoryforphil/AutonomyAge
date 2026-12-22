@@ -2,7 +2,7 @@ use std::env;
 
 use tracing_subscriber::EnvFilter;
 
-const DEFAULT_FILTER: &str = "info";
+pub(crate) const DEFAULT_FILTER: &str = "info";
 
 /// Settings for one application's process-wide logger.
 #[derive(Clone, Copy, Debug)]

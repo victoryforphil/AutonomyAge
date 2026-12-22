@@ -1,6 +1,6 @@
 use std::env;
 use std::fs::{self, OpenOptions};
-use std::path::{Path, PathBuf};
+use std::path::{self, Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{ensure, Context, Result};
@@ -27,14 +27,7 @@ pub(crate) fn open_log(app_name: &str) -> Result<(NonBlocking, LoggingGuard)> {
     options.append(true);
 
     let path = if let Some(path) = override_path {
-        let path = PathBuf::from(path);
-        let path = if path.is_absolute() {
-            path
-        } else {
-            env::current_dir()
-                .context("resolving relative VS_LOG path")?
-                .join(path)
-        };
+        let path = path::absolute(path).context("resolving VS_LOG path")?;
         let parent = path.parent().context("VS_LOG must name a file")?;
         fs::create_dir_all(parent)
             .with_context(|| format!("creating log directory {}", parent.display()))?;

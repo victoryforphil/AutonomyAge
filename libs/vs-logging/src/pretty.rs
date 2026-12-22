@@ -33,7 +33,7 @@ where
         };
 
         write_badge(&mut writer, level)?;
-        let mut output = Console(writer);
+        let mut output = ConsoleWriter(writer);
         output.write_str(scope)?;
         let error = level == Level::ERROR;
         output.write_str(if error { "\n" } else { " // " })?;
@@ -60,28 +60,26 @@ fn short_target(target: &str) -> &str {
 }
 
 fn write_badge(writer: &mut Writer<'_>, level: Level) -> fmt::Result {
-    let ansi = writer.has_ansi_escapes();
-    if ansi {
-        writer.write_str(match level {
+    let (color, reset) = if writer.has_ansi_escapes() {
+        let color = match level {
             Level::ERROR => "\x1b[1;31m",
             Level::WARN => "\x1b[33m",
             Level::INFO => "\x1b[32m",
             Level::DEBUG => "\x1b[36m",
             Level::TRACE => "\x1b[2m",
-        })?;
-    }
-    write!(writer, "[{:<5}]", level.as_str())?;
-    if ansi {
-        writer.write_str("\x1b[0m")?;
-    }
-    writer.write_char(' ')
+        };
+        (color, "\x1b[0m")
+    } else {
+        ("", "")
+    };
+    write!(writer, "{color}[{:<5}]{reset} ", level.as_str())
 }
 
 // Custom FormatEvent implementations bypass the default field formatter's ANSI guard.
 // Keep continuation lines distinct from new events, including inside Display/Debug values.
-struct Console<'a>(Writer<'a>);
+struct ConsoleWriter<'a>(Writer<'a>);
 
-impl Write for Console<'_> {
+impl Write for ConsoleWriter<'_> {
     fn write_str(&mut self, text: &str) -> fmt::Result {
         let mut start = 0;
         for (index, ch) in text.match_indices(char::is_control) {
@@ -100,7 +98,7 @@ impl Write for Console<'_> {
 // Stream the message and defer only the groups that follow it. The event may record
 // fields before an explicit `message`, or omit the message entirely.
 struct EventFields<'a> {
-    output: Console<'a>,
+    output: ConsoleWriter<'a>,
     error: bool,
     bridged: bool,
     has_message: bool,
@@ -138,12 +136,10 @@ impl EventFields<'_> {
     fn finish(mut self) -> fmt::Result {
         self.result?;
         if !self.extras.is_empty() {
-            if !self.has_message {
-                self.output.write_str(&self.extras)?;
-            } else if self.error {
-                write!(self.output, "\n{}", self.extras)?;
-            } else {
-                write!(self.output, " ({})", self.extras)?;
+            match (self.has_message, self.error) {
+                (false, _) => self.output.write_str(&self.extras)?,
+                (true, true) => write!(self.output, "\n{}", self.extras)?,
+                (true, false) => write!(self.output, " ({})", self.extras)?,
             }
         }
         if !self.guidance.is_empty() {
@@ -152,10 +148,12 @@ impl EventFields<'_> {
             }
             self.output.write_str(&self.guidance)?;
         }
-        if self.error {
-            self.output.0.write_str("\n        └─")?;
-        }
-        writeln!(self.output.0)
+        let ending = if self.error {
+            "\n        └─\n"
+        } else {
+            "\n"
+        };
+        self.output.0.write_str(ending)
     }
 }
 

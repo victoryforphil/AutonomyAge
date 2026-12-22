@@ -1,7 +1,7 @@
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command, Output};
+use std::process::{self, Command};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tracing::{debug, error, info, info_span, trace};
@@ -22,20 +22,19 @@ fn console_and_file_outputs() {
         root,
         "console",
         &[
-            ("VS_DIR_BASE", "runtime"),
             ("VS_LOG", ""),
             ("VS_LOG_LEVEL", "error"),
             ("RUST_LOG", "warn,probe=debug,legacy=info"),
         ],
     );
-    assert!(stdout.contains("[INFO "), "{stdout}");
-    assert!(
-        stdout.contains("request") && stdout.contains("peer=loopback"),
-        "{stdout}"
-    );
-    assert!(
-        stdout.contains("render details") && stdout.contains("check connection"),
-        "{stdout}"
+    assert_output(
+        &stdout,
+        &[
+            "[INFO ] request // connected (peer=loopback)",
+            "│ render details\n        │ timeout",
+            "│ hint: check connection",
+        ],
+        &[],
     );
     let logs = root.join("runtime/.vs/logs");
     let path = fs::read_dir(logs).unwrap().next().unwrap().unwrap().path();
@@ -45,30 +44,20 @@ fn console_and_file_outputs() {
         "{name}"
     );
     let file = fs::read_to_string(path).unwrap();
-    assert!(
-        file.contains("probe") && file.contains("outputs.rs:"),
-        "{file}"
-    );
+    assert_output(&file, &["probe", "outputs.rs:"], &[]);
     for output in [&stdout, &file] {
-        assert!(
-            output.contains("debug visible") && output.contains("last event"),
-            "{output}"
+        assert_output(
+            output,
+            &["debug visible", "last event"],
+            &["trace hidden", "unmatched info", "\x1b"],
         );
-        assert!(
-            !output.contains("trace hidden") && !output.contains("unmatched info"),
-            "{output}"
-        );
-        assert!(!output.contains('\x1b'), "{output:?}");
         #[cfg(feature = "log")]
-        assert!(
-            output.contains("legacy") && output.contains("bridged event"),
-            "{output}"
-        );
+        assert_output(output, &["legacy", "bridged event"], &[]);
     }
 
     let path = root.join("exact.log");
     fs::write(&path, "existing content\n").unwrap();
-    let stdout = run(
+    run(
         root,
         "file-only",
         &[
@@ -77,13 +66,9 @@ fn console_and_file_outputs() {
             ("VS_LOG_LEVEL", "error"),
         ],
     );
-    assert!(!stdout.contains("last event"), "{stdout}");
     let file = fs::read_to_string(path).unwrap();
-    assert!(
-        file.starts_with("existing content\n") && file.contains("last event"),
-        "{file}"
-    );
-    assert!(!file.contains("debug visible"), "{file}");
+    assert!(file.starts_with("existing content\n"), "{file}");
+    assert_output(&file, &["last event"], &["debug visible"]);
 
     run(
         root,
@@ -95,17 +80,26 @@ fn console_and_file_outputs() {
         ],
     );
     let file = fs::read_to_string(root.join("nested/logs/override.log")).unwrap();
-    assert!(file.contains("debug visible"), "{file}");
+    assert_output(&file, &["debug visible"], &[]);
 
     let output = run(root, "test-capture", &[("VS_LOG", "unwanted/test.log")]);
-    assert!(output.contains("test event"), "{output}");
+    let (_, captured) = output
+        .split_once("console_and_file_outputs stdout")
+        .unwrap_or_else(|| panic!("missing libtest capture in {output:?}"));
+    assert_output(captured, &["test event"], &[]);
     assert!(!root.join("unwanted").exists());
 
     let error = run(root, "fail-open", &[("VS_LOG", "runtime")]);
-    assert!(
-        error.contains("opening log file") && error.contains("runtime"),
-        "{error}"
-    );
+    assert_output(&error, &["opening log file", "runtime"], &[]);
+}
+
+fn assert_output(output: &str, expected: &[&str], excluded: &[&str]) {
+    for text in expected {
+        assert!(output.contains(text), "missing {text:?} in {output:?}");
+    }
+    for text in excluded {
+        assert!(!output.contains(text), "unexpected {text:?} in {output:?}");
+    }
 }
 
 fn run_in_child(scenario: &str) {
@@ -133,12 +127,11 @@ fn run_in_child(scenario: &str) {
 
     let _logging = logging.unwrap();
     {
-        let request = info_span!(target: "probe", "request");
-        let _span = request.enter();
+        let _span = info_span!(target: "probe", "request").entered();
         info!(target: "probe", peer = "loopback", "connected");
         error!(target: "probe", hint = "check connection", "render details\ntimeout");
     }
-    debug!(target: "probe", "debug visible");
+    debug!(target: "probe", "debug visible \x1b[31m");
     trace!(target: "probe", "trace hidden");
     info!(target: "outside", "unmatched info");
     #[cfg(feature = "log")]
@@ -147,13 +140,10 @@ fn run_in_child(scenario: &str) {
 }
 
 fn run(cwd: &Path, scenario: &str, vars: &[(&str, &str)]) -> String {
-    let Output {
-        status,
-        stdout,
-        stderr,
-    } = Command::new(env::current_exe().unwrap())
-        .args(["--exact", "console_and_file_outputs", "--nocapture"])
+    let output = Command::new(env::current_exe().unwrap())
+        .args(["--exact", "console_and_file_outputs", "--show-output"])
         .current_dir(cwd)
+        .env_remove("RUST_TEST_NOCAPTURE")
         .env_remove("RUST_LOG")
         .env_remove("VS_LOG")
         .env_remove("VS_LOG_LEVEL")
@@ -163,12 +153,14 @@ fn run(cwd: &Path, scenario: &str, vars: &[(&str, &str)]) -> String {
         .envs(vars.iter().copied())
         .output()
         .unwrap();
-    let stdout = String::from_utf8(stdout).unwrap();
     assert!(
-        status.success(),
-        "{scenario}: {stdout}\n{}",
-        String::from_utf8_lossy(&stderr)
+        output.status.success() && output.stderr.is_empty(),
+        "{scenario}: {output:?}"
     );
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    if scenario == "file-only" {
+        assert_output(&stdout, &[], &["last event", "debug visible"]);
+    }
     stdout
 }
 
