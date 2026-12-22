@@ -11,5 +11,4 @@ json = ["gdac/json"]
 
 [dependencies]
 conf = "=0.4.5"
-dotenvy = "0.15.7"
 gdac = { path = "../../gdac" }

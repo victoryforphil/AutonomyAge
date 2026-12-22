@@ -66,20 +66,23 @@ cargo run -p gdac-example-server --features lua -- --config examples/server/conf
 
 Each prints `127.0.0.1:8080 workers=3..=12`. A disabled format reports the feature to enable. A path without a suffix uses Lua if that feature is enabled. YAML needs Rust 1.89 or newer, and vendored Lua needs a C compiler. [serde-saphyr](https://docs.rs/serde-saphyr/3.1.0/serde_saphyr/)
 
-### Override with dotenv and shell variables
+### Test environment overrides
 
-The server demo loads the optional file named by `APP_ENV_FILE` with `dotenvy`. It passes the resulting environment to GDAC without changing the process environment. The tracked [.test.env](examples/server/.test.env) contains sample values for the port and minimum workers. Local `.env` files are ignored by Git.
+Source the tracked `.test.env` fixture in a subshell to export sample values for the port and minimum workers. The server reads them from its process environment. Local `.env` files are ignored by Git. [Sample environment](examples/server/.test.env)
 
 ```sh
-APP_ENV_FILE=examples/server/.test.env \
-  cargo run -p gdac-example-server --features yaml -- --config examples/server/config.yaml
+(
+  set -a
+  . ./examples/server/.test.env
+  set +a
 
-APP_ENV_FILE=examples/server/.test.env APP_LISTEN_PORT=8300 \
+  cargo run -p gdac-example-server --features yaml -- --config examples/server/config.yaml
   cargo run -p gdac-example-server --features yaml -- \
-  --config examples/server/config.yaml --listen-port 8400
+    --config examples/server/config.yaml --listen-port 8400
+)
 ```
 
-The first command prints `127.0.0.1:8200 workers=4..=12`. The second prints `127.0.0.1:8400 workers=4..=12`. The precedence is CLI flags, shell environment, dotenv file, config file, then `conf` defaults.
+The first run prints `127.0.0.1:8200 workers=4..=12`. The second prints `127.0.0.1:8400 workers=4..=12`. Flags override the process environment, which overrides file values and defaults.
 
 ### Select one file
 
