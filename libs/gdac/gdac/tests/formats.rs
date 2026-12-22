@@ -149,6 +149,42 @@ mod layered {
         }
     }
 
+    #[cfg(all(feature = "json", feature = "yaml"))]
+    #[test]
+    fn cli_and_env_override_a_merged_document() -> Result<(), ConfigError> {
+        let global = write(
+            "app.global.config.yaml",
+            "port: 80\npeers: [1]\ntls: {cert: global, versions: [11, 12]}",
+        );
+        let project = write(
+            "app.project.config.json",
+            r#"{"port":81,"tls":{"cert":"project"}}"#,
+        );
+        let app = App::builder()
+            .files([&global, &project])
+            .args(["app", "--port", "82"])
+            .env([("APP_PEERS", "2,3")])
+            .try_parse()?;
+        assert_eq!((app.port, app.peers), (82, vec![2, 3]));
+        assert_eq!(
+            (&*app.tls.cert, app.tls.versions),
+            ("project", vec![11, 12])
+        );
+
+        let bad = write("bad.config.json", r#"{"tls":{"versions":["bad"]}}"#);
+        let error = App::builder()
+            .files([global, bad])
+            .args(["app"])
+            .env([] as [(&str, &str); 0])
+            .try_parse()
+            .unwrap_err()
+            .to_string();
+        for part in ["bad.config.json", "tls.versions[0]"] {
+            assert!(error.contains(part), "missing {part} in {error}");
+        }
+        Ok(())
+    }
+
     #[cfg(feature = "json")]
     #[test]
     fn json_errors_survive_the_config_layers() -> Result<(), ConfigError> {
@@ -231,4 +267,122 @@ mod layered {
         reports(name, "# comments only\n", &["--port"]);
         Ok(())
     }
+}
+
+#[test]
+fn explicit_lists_load_only_the_requested_paths() -> gdac::Result<()> {
+    let empty: std::collections::BTreeMap<String, String> =
+        gdac::from_files(Vec::<PathBuf>::new())?;
+    assert!(empty.is_empty());
+    let error =
+        gdac::from_files::<Server>(["first.config.toml", "second.config.json"]).unwrap_err();
+    assert!(
+        matches!(error, Error::UnsupportedFormat { path, .. } if path == Path::new("first.config.toml"))
+    );
+    Ok(())
+}
+
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
+#[test]
+fn merges_partial_documents_across_all_enabled_formats() -> gdac::Result<()> {
+    #[derive(Debug, Deserialize)]
+    struct Service {
+        api: Server,
+        peers: Vec<String>,
+        name: String,
+    }
+
+    let layers = [
+        #[cfg(feature = "lua")]
+        (
+            write(
+                "global.config.lua",
+                "return { api = { port = 80 }, peers = {'a', 'b'} }",
+            ),
+            write(
+                "project.config.lua",
+                "return { name = 'app', peers = {'c'}, api = {} }",
+            ),
+        ),
+        #[cfg(feature = "json")]
+        (
+            write(
+                "global.config.json",
+                r#"{"api":{"port":80},"peers":["a","b"]}"#,
+            ),
+            write(
+                "project.config.json",
+                r#"{"name":"app","peers":["c"],"api":{}}"#,
+            ),
+        ),
+        #[cfg(feature = "yaml")]
+        (
+            write("global.config.yaml", "api: {port: 80}\npeers: [a, b]"),
+            write("project.config.yml", "name: app\npeers: [c]\napi: {}"),
+        ),
+    ];
+    for (base, _) in &layers {
+        for (_, project) in &layers {
+            let service: Service = gdac::from_files([base, project])?;
+            assert_eq!(service.api.port, 80);
+            assert_eq!(service.name, "app");
+            assert_eq!(service.peers, ["c"]);
+            let reversed: Service = gdac::from_files([project, base])?;
+            assert_eq!(reversed.peers, ["a", "b"]);
+        }
+        let missing = base
+            .with_file_name("missing")
+            .with_extension(base.extension().unwrap());
+        let error = gdac::from_files::<Service>([base, &missing]).unwrap_err();
+        assert!(matches!(error, Error::Read { path, .. } if path == missing));
+    }
+    Ok(())
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn merged_schema_checks_final_values_and_reports_field_paths() -> gdac::Result<()> {
+    #[derive(Debug, Deserialize)]
+    struct App {
+        api: Server,
+        name: Option<String>,
+    }
+    let base = write("settings.json", r#"{"api":{"port":"bad"},"name":"old"}"#);
+    let next = write("override.json", r#"{"api":{"port":81},"name":null}"#);
+    let app: App = gdac::from_files([&base, &next])?;
+    assert_eq!(app.api.port, 81);
+    assert_eq!(app.name, None);
+    let error = gdac::from_files::<App>([&next, &base])
+        .unwrap_err()
+        .to_string();
+    for key in ["settings.json", "override.json", "api.port"] {
+        assert!(error.contains(key), "{error}");
+    }
+    let broken = write("broken.config.json", r#"{"api": "#);
+    let error = gdac::from_files::<App>([&base, &broken, &next]).unwrap_err();
+    assert!(matches!(error, Error::Deserialize { input, .. } if input == broken.to_string_lossy()));
+
+    let scalar = write("scalar.json", r#"{"api":1}"#);
+    let app: App = gdac::from_files([base, scalar, next])?;
+    assert_eq!(app.api.port, 81);
+    Ok(())
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn lua_empty_tables_preserve_maps_and_clear_lists() -> gdac::Result<()> {
+    #[derive(Deserialize)]
+    struct App {
+        api: Server,
+        peers: Vec<String>,
+    }
+    let base = write(
+        "defaults.lua",
+        "return { api = { port = 80 }, peers = {'a'} }",
+    );
+    let next = write("local.lua", "return { api = {}, peers = {} }");
+    let app: App = gdac::from_files([base, next])?;
+    assert_eq!(app.api.port, 80);
+    assert!(app.peers.is_empty());
+    Ok(())
 }

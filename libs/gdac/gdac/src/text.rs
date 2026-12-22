@@ -1,6 +1,8 @@
-//! Run Serde consumers against the native YAML and JSON deserializers.
+//! Run Serde consumers against native text parsers and merged documents.
 
-use std::{marker::PhantomData, path::Path};
+use std::marker::PhantomData;
+#[cfg(any(feature = "yaml", feature = "json"))]
+use std::path::Path;
 
 use serde::{
     de::{value, DeserializeOwned, Error as _},
@@ -8,7 +10,9 @@ use serde::{
 };
 use serde_path_to_error::Track;
 
-use crate::{load, Error};
+#[cfg(any(feature = "yaml", feature = "json"))]
+use crate::load;
+use crate::Error;
 
 /// Why a [`Consumer`] stopped before the end of the document.
 pub(crate) enum Stopped<E> {
@@ -54,17 +58,26 @@ impl<T: DeserializeOwned> Consumer for Typed<T> {
     }
 }
 
+/// Preserve the field path when a consumer rejects a document.
+pub(crate) fn consume<'de, C: Consumer>(
+    consumer: C,
+    input: &str,
+    parser: impl Deserializer<'de>,
+) -> Result<C::Output, C::Error> {
+    let mut track = Track::new();
+    let deserializer = serde_path_to_error::Deserializer::new(parser, &mut track);
+    consumer
+        .consume(input, deserializer)
+        .map_err(|stopped| stopped.into_error(input, track))
+}
+
 /// Read a file holding exactly one JSON value.
 #[cfg(feature = "json")]
 pub(crate) fn json<C: Consumer>(path: &Path, consumer: C) -> Result<C::Output, C::Error> {
     let text = load::read_text(path)?;
     let input = &path.to_string_lossy();
-    let mut track = Track::new();
     let mut parser = serde_json::Deserializer::from_str(&text);
-    let deserializer = serde_path_to_error::Deserializer::new(&mut parser, &mut track);
-    let output = consumer
-        .consume(input, deserializer)
-        .map_err(|stopped| stopped.into_error(input, track))?;
+    let output = consume(consumer, input, &mut parser)?;
     parser
         .end()
         .map_err(|error| invalid(input, Track::new(), error))?;

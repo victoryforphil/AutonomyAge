@@ -3,7 +3,8 @@
 //!
 //! The default `config` feature adds CLI flags and environment variables.
 //! The `lua`, `yaml`, and `json` features each add a parser, and [`from_file`]
-//! selects the format by file suffix. `discovery` enables automatic `.vs` file lookup.
+//! selects the format by file suffix. [`from_files`] merges files in caller order.
+//! `discovery` enables automatic `.vs` file lookup.
 //!
 //! Each Lua script runs in a fresh interpreter and must return exactly one table.
 //! This is not a sandbox: load trusted scripts only, because they can perform I/O
@@ -31,8 +32,10 @@ mod format;
 mod load;
 #[cfg(feature = "lua")]
 mod lua;
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
+mod merge;
 pub mod prelude;
-#[cfg(any(feature = "yaml", feature = "json"))]
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 mod text;
 
 #[cfg(feature = "config")]
@@ -40,7 +43,7 @@ pub use config::{parse, parse_with_file, Config, ConfigBuilder, ConfigError};
 pub use error::{Error, Result};
 #[cfg(feature = "config")]
 pub use gdac_derive::config;
-pub use load::from_file;
+pub use load::{from_file, from_files};
 #[cfg(feature = "lua")]
 pub use lua::{from_file_with, from_str, from_str_with};
 #[cfg(feature = "lua")]

@@ -10,10 +10,10 @@ description = "Load typed Serde configuration from args, env, and optional Lua, 
 default = ["config"]
 config = ["dep:conf", "dep:gdac-derive"]
 discovery = ["config", "dep:vs-dir"]
-lua = ["dep:mlua"]
-yaml = ["dep:serde-saphyr"]
-json = ["dep:serde_json"]
-# mlua's userdata macros, used by the `defaults` example.
+lua = ["dep:mlua", "dep:serde-value"]
+yaml = ["dep:serde-saphyr", "dep:serde-value"]
+json = ["dep:serde_json", "dep:serde-value"]
+# Enable mlua's userdata macros for Lua-enabled builds.
 lua-macros = ["lua", "mlua/macros"]
 
 [dependencies]
@@ -22,22 +22,11 @@ gdac-derive = { version = "0.1.0", path = "../gdac-derive", optional = true }
 mlua = { workspace = true, optional = true }
 serde.workspace = true
 serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize"], optional = true }
+serde-value = { version = "0.7", optional = true }
 serde_json = { version = "1", optional = true }
 serde_path_to_error.workspace = true
 thiserror.workspace = true
 vs-dir = { git = "https://github.com/victoryforphil/AutonomyAge.git", rev = "19a68625e08ae487ca0277f9b27607c632bf85ef", optional = true }
-
-[[example]]
-name = "defaults"
-required-features = ["lua-macros"]
-
-[[example]]
-name = "layered"
-required-features = ["config"]
-
-[[example]]
-name = "service"
-required-features = ["lua"]
 
 [[test]]
 name = "discovery"

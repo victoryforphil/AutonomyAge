@@ -13,8 +13,8 @@ Define one typed Rust config and load it from a Lua, YAML, or JSON file, CLI fla
 - Keep the main app example to one public config struct and one parse call. Use `gdac::parse()` for argv and env with an optional `--config` flag. Use `gdac::parse_with_file(Option<&Path>)` when the app expects a file.
 - Resolve the file from `--config`, then an explicit `Some(path)`. With `None`, check the app's prefixed `CONFIG` env var, then look for `.vs/config.*` if `discovery` is enabled. Use the runtime locator when an app needs automatic file selection outside a Cargo checkout.
 - Resolve values in the order CLI, env, file, then `conf` defaults. Keep `-h` and `--help` usable without reading config or running setup. Keep builder methods for explicit test inputs, error handling, and Rust userdata.
-- Keep three examples in the guide. `layered` shows all three inputs in one run. `service` shows nested Serde data and validation. `defaults` shows Lua using an object supplied by Rust. Inline Lua stays in the crate doctest.
-- Prefer GDAC's wrapper for the main workflow. Keep Serde's derives in the Lua-only schema and `mlua`'s userdata macros in the Rust interop example so readers can recognize the underlying APIs.
+- Use three runnable crates under `examples/`. `hello` shows the shortest `gdac::parse()` setup. `server` adds nested settings, defaults, range validation, dotenv, and optional file formats. `lua-userdata` shows Lua calling an object supplied by Rust. Inline Lua stays in the crate doctest.
+- Prefer GDAC's wrapper for the CLI and env demos. Use a Serde struct and `mlua`'s userdata macros in the interop demo to show direct loading.
 
 ## Why `conf`
 
@@ -23,7 +23,7 @@ The first GDAC loader generated Clap flags and merged source values into a Lua t
 - `conf` builds on Clap for flags and help and provides its own configuration defaults and validation. Standard `#[serde(...)]` attributes still control `from_file` and `from_str`. Use `#[conf(validation_predicate = validate)]` for checks on layered settings, and call the same Rust validator from Serde if both paths need it.
 - Upstream `Conf` code generation currently needs a public config struct and a direct `conf` dependency because it refers to `::conf`. The wrapper hides its generated CLI helper type and keeps the Lua document adapter internal.
 - Reuse the generated argument parser to find `--config` before evaluating Lua. Reading the matched argument avoids treating a literal `--config` value passed to another option as a file instruction. `conf` is pinned to 0.4.5 because this preflight uses its hidden parser API.
-- `conf` takes one Serde document per parse. A future provider can choose a different format before that step. Combining multiple files would also need a merge policy.
+- `conf` takes one Serde document per parse. Ordered file layering merges the files before handing the resulting document to `conf`.
 
 ## Review feedback
 
@@ -42,10 +42,20 @@ The first GDAC loader generated Clap flags and merged source values into a Lua t
 
 YAML and JSON shipped from the prototype above. TOML did not.
 
-- `config` is the sole default feature and enables CLI and env. `lua`, `yaml`, and `json` opt in to their parsers independently. `discovery` adds `vs-dir` for automatic `.vs` lookup. Explicit file paths through `--config`, the builder, or the config env var work with a parser feature alone. The `defaults` example needs `lua-macros`, which replaced an unconditional `mlua` dev-dependency that put Lua in every test build.
+- `config` is the sole default feature and enables CLI and env. `lua`, `yaml`, and `json` opt in to their parsers independently. `discovery` adds `vs-dir` for automatic `.vs` lookup. Explicit file paths through `--config`, the builder, or the config env var work with a parser feature alone. The userdata example opts into `mlua`'s macros in its own manifest.
 - The file suffix selects the format, so there is no public format or document type. The prototype's `DocumentSource` and `DocumentConsumer` traits became an internal `Consumer`.
 - File selection rejects unknown suffixes, including in `from_file`. A path without a suffix is still Lua when enabled, for inputs such as `/dev/stdin`. Use `from_file_with` to load trusted Lua from a custom suffix. That function, `from_str`, and `from_str_with` are always Lua.
 - The general builder methods are `file` and `discover_file`. The Lua-named methods remain as compatibility aliases. Automatic discovery uses a fixed order with Lua first and skips directory lookup entirely when no formats are enabled.
 - `conf` expects a parsed value tree. After a bad value it keeps reading, and it leaves duplicate and unknown values unread. With a streaming parser that hides the real error behind a later syntax error. `config/overlay.rs` skips unread values and stops at the first document error, which also keeps the field path and line. Lua is a value tree and still lets `conf` report several errors at once.
 - JSON and YAML failures reuse `Error::Deserialize` with the parser's message as text, so no parser types are in the public API. `Error` is now non-exhaustive because its Lua variants depend on a feature.
 - Astra reviewed format dispatch, parser isolation, and legacy Lua behavior. The review caught the unknown-suffix fallback in `from_file`, directory lookup in a config-only build, and the missing Lua builder methods.
+
+## Ordered files
+
+- Pass paths to `gdac::from_files` for direct Serde loading or to `.files(...)` on the CLI/env builder. The caller orders the layers, for example home config first and project config second. Filename suffixes can differ when the corresponding formats are enabled.
+- Merge nested maps by key and let the later value replace earlier scalars and sequences. Deserialize the final document so partial files can supply different pieces of the same config. CLI and environment values still have priority over the file layer. The server demo exposes the ordered list through `APP_CONFIG_FILES`.
+
+## Ideas to explore
+
+- Add `--explain-config` to show each field's winning source with sensitive values redacted.
+- Add `--init-config` to write a starter file from defaults and field help when the schema exposes them.

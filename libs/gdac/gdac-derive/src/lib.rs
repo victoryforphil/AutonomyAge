@@ -73,6 +73,7 @@ fn expand(args: TokenStream, mut item: DeriveInput) -> Result<Tokens> {
     let serde_path = format!("{}::serde", gdac.to_string().replace(' ', ""));
     let config_env = format!("{prefix}CONFIG");
     let name = ident.unraw().to_string();
+    let runner = format_ident!("__Gdac{name}Args");
     let docs = item.attrs.iter().filter(|attr| attr.path().is_ident("doc"));
     Ok(quote! {
         #[derive(::conf::Conf, #gdac::serde::Deserialize)]
@@ -84,7 +85,7 @@ fn expand(args: TokenStream, mut item: DeriveInput) -> Result<Tokens> {
             #(#docs)*
             #[derive(::conf::Conf)]
             #[conf(serde, display_name = #name)]
-            pub struct Args {
+            pub struct #runner {
                 /// Load configuration from a file.
                 #[conf(long = "config", serde(skip), value_parser_os = |path: &::std::ffi::OsStr| {
                     Ok::<::std::path::PathBuf, ::std::convert::Infallible>(path.into())
@@ -96,7 +97,7 @@ fn expand(args: TokenStream, mut item: DeriveInput) -> Result<Tokens> {
 
             impl #gdac::Config for #ident {
                 const CONFIG_ENV: &'static str = #config_env;
-                type Args = Args;
+                type Args = #runner;
 
                 fn from_args(args: Self::Args) -> Self {
                     args.settings

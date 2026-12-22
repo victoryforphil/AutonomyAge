@@ -59,7 +59,7 @@ fn applies_cli_over_env_over_file_over_conf_defaults() -> Result<(), ConfigError
         assert!(config.tls);
 
         let config = Server::builder()
-            .file("missing.toml")
+            .files(["missing.toml", "also-missing.json"])
             .args([
                 "server",
                 "--config",
@@ -133,12 +133,24 @@ fn runs_setup_only_for_a_selected_lua_file() -> Result<(), ConfigError> {
     let script = Path::new(env!("CARGO_TARGET_TMPDIR")).join("setup.lua");
     std::fs::write(&script, "return { host = host, port = 80 }").unwrap();
     let config = Server::builder()
-        .file(script)
+        .file(&script)
         .args(["server"])
         .env([] as [(&str, &str); 0])
         .setup(|lua| lua.globals().set("host", "from-rust"))
         .try_parse()?;
     assert_eq!(config.host, "from-rust");
+
+    let error = Server::builder()
+        .files([&script, &script])
+        .args(["server"])
+        .env([] as [(&str, &str); 0])
+        .setup(|_| Ok(()))
+        .try_parse()
+        .unwrap_err();
+    assert!(matches!(
+        error,
+        ConfigError::Load(gdac::Error::Setup { .. })
+    ));
 
     for args in [&["server", "--help"][..], &["server", "--config=x.toml"]] {
         let result = Server::builder()

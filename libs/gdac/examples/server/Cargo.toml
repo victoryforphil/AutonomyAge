@@ -1,0 +1,15 @@
+[package]
+name = "gdac-example-server"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[features]
+lua = ["gdac/lua"]
+yaml = ["gdac/yaml"]
+json = ["gdac/json"]
+
+[dependencies]
+conf = "=0.4.5"
+dotenvy = "0.15.7"
+gdac = { path = "../../gdac" }

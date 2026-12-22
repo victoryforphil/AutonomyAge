@@ -1,4 +1,4 @@
-#[cfg(any(feature = "yaml", feature = "json"))]
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 mod overlay;
 
 use std::{
@@ -14,7 +14,7 @@ use conf::Conf;
 use mlua::Lua;
 use serde::de::DeserializeOwned;
 
-#[cfg(any(feature = "yaml", feature = "json"))]
+#[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
 use self::overlay::Overlay;
 #[cfg(feature = "lua")]
 use crate::lua::LuaDocument;
@@ -36,7 +36,7 @@ pub fn parse<C: Config>() -> C {
 pub fn parse_with_file<C: Config>(path: Option<&Path>) -> C {
     let mut builder = C::builder();
     builder.file = path.map_or(FileSource::Discover, |path| {
-        FileSource::Path(path.to_owned())
+        FileSource::Paths(vec![path.to_owned()])
     });
     builder.parse()
 }
@@ -81,7 +81,7 @@ pub trait Config: DeserializeOwned {
     /// Build a loader using process arguments and environment by default.
     fn builder<'a>() -> ConfigBuilder<'a, Self> {
         ConfigBuilder {
-            file: FileSource::Absent,
+            file: FileSource::Paths(Vec::new()),
             args: None,
             env: None,
             #[cfg(feature = "lua")]
@@ -93,32 +93,30 @@ pub trait Config: DeserializeOwned {
 }
 
 #[cfg(feature = "lua")]
-type Setup<'a> = Box<dyn FnOnce(&Lua) -> mlua::Result<()> + 'a>;
+type Setup<'a> = Box<dyn FnMut(&Lua) -> mlua::Result<()> + 'a>;
 
 enum FileSource {
-    Absent,
-    Path(PathBuf),
+    Paths(Vec<PathBuf>),
     Discover,
 }
 
 impl FileSource {
-    fn fallback(self, env_path: Option<&OsString>) -> Result<Option<PathBuf>, ConfigError> {
+    fn fallback(self, env_path: Option<&OsString>) -> Result<Vec<PathBuf>, ConfigError> {
         match self {
-            Self::Absent => Ok(None),
-            Self::Path(path) => Ok(Some(path)),
+            Self::Paths(paths) => Ok(paths),
             Self::Discover => match env_path.filter(|path| !path.is_empty()) {
-                Some(path) => Ok(Some(PathBuf::from(path))),
+                Some(path) => Ok(vec![PathBuf::from(path)]),
                 #[cfg(feature = "discovery")]
-                None => default_config_path(),
+                None => Ok(default_config_path()?.into_iter().collect()),
                 #[cfg(not(feature = "discovery"))]
-                None => Ok(None),
+                None => Ok(Vec::new()),
             },
         }
     }
 }
 
-/// Load a single configuration from CLI flags, environment, and one Lua, YAML,
-/// or JSON file. The file's suffix selects its format.
+/// Load configuration from CLI flags, environment, and optional files.
+/// Each file's suffix selects its format.
 /// `conf` applies defaults to fields absent from every source.
 pub struct ConfigBuilder<'a, C> {
     file: FileSource,
@@ -153,8 +151,15 @@ pub enum ConfigError {
 
 impl<'a, C: Config> ConfigBuilder<'a, C> {
     /// Use this file unless `--config` specifies a different path.
-    pub fn file(mut self, path: impl Into<PathBuf>) -> Self {
-        self.file = FileSource::Path(path.into());
+    pub fn file(self, path: impl Into<PathBuf>) -> Self {
+        self.files([path])
+    }
+
+    /// Merge required files in the order supplied, as in [`crate::from_files`].
+    /// An explicit `--config` replaces this list. CLI and environment values
+    /// still override the merged document. An empty list selects no file.
+    pub fn files(mut self, paths: impl IntoIterator<Item = impl Into<PathBuf>>) -> Self {
+        self.file = FileSource::Paths(paths.into_iter().map(Into::into).collect());
         self
     }
 
@@ -198,10 +203,17 @@ impl<'a, C: Config> ConfigBuilder<'a, C> {
     }
 
     /// Register Rust userdata or functions before evaluating the Lua source.
-    /// Runs only if the selected file is Lua.
+    /// Runs only for Lua. This one-shot hook supports at most one Lua file
+    /// in a list. A second Lua file returns [`Error::Setup`].
     #[cfg(feature = "lua")]
     pub fn setup(mut self, setup: impl FnOnce(&Lua) -> mlua::Result<()> + 'a) -> Self {
-        self.setup = Box::new(setup);
+        let mut hook = Some(setup);
+        self.setup = Box::new(move |lua| {
+            let setup = hook
+                .take()
+                .ok_or_else(|| mlua::Error::runtime("custom setup supports only one Lua file"))?;
+            setup(lua)
+        });
         self
     }
 
@@ -218,7 +230,7 @@ impl<'a, C: Config> ConfigBuilder<'a, C> {
         }
     }
 
-    /// Resolve CLI flags over env vars over the file using `conf`.
+    /// Resolve CLI flags over env vars over the selected files using `conf`.
     ///
     /// # Errors
     /// Returns argument errors (including help), configuration errors, or file
@@ -226,13 +238,21 @@ impl<'a, C: Config> ConfigBuilder<'a, C> {
     pub fn try_parse(self) -> Result<C, ConfigError> {
         let args = self.args.unwrap_or_else(|| env::args_os().collect());
         let vars = self.env.unwrap_or_else(|| env::vars_os().collect());
-        let path = match config_arg::<C::Args>(&args, C::CONFIG_ENV)? {
-            Some(path) => Some(path),
+        let paths = match config_arg::<C::Args>(&args, C::CONFIG_ENV)? {
+            Some(path) => vec![path],
             None => self.file.fallback(vars.get(OsStr::new(C::CONFIG_ENV)))?,
         };
         let builder = C::Args::conf_builder().args(args).env(vars);
-        let parsed = match path {
-            Some(path) => match Format::from_path(&path)? {
+        let parsed = match paths.as_slice() {
+            [] => builder.try_parse()?,
+            #[cfg(any(feature = "lua", feature = "yaml", feature = "json"))]
+            [_, _, ..] => crate::merge::read(
+                &paths,
+                Overlay(builder),
+                #[cfg(feature = "lua")]
+                self.setup,
+            )?,
+            [path, ..] => match Format::from_path(path)? {
                 #[cfg(feature = "lua")]
                 Format::Lua => {
                     let document = LuaDocument::from_file_with(path, self.setup)?;
@@ -241,11 +261,10 @@ impl<'a, C: Config> ConfigBuilder<'a, C> {
                         .try_parse()?
                 }
                 #[cfg(feature = "yaml")]
-                Format::Yaml => text::yaml(&path, Overlay(builder))?,
+                Format::Yaml => text::yaml(path, Overlay(builder))?,
                 #[cfg(feature = "json")]
-                Format::Json => text::json(&path, Overlay(builder))?,
+                Format::Json => text::json(path, Overlay(builder))?,
             },
-            None => builder.try_parse()?,
         };
         Ok(C::from_args(parsed))
     }

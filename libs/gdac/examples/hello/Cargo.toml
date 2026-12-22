@@ -1,0 +1,9 @@
+[package]
+name = "gdac-example-hello"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+conf = "=0.4.5"
+gdac = { path = "../../gdac" }

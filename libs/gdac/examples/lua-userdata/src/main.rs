@@ -1,7 +1,7 @@
 // mlua's registration macros expand an inventory cfg for QNX on other targets.
 #![allow(unexpected_cfgs)]
 
-use std::path::Path;
+use std::env;
 
 use serde::Deserialize;
 
@@ -31,8 +31,8 @@ struct Service {
     health_port: u16,
 }
 
-fn main() -> gdac::Result<()> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/defaults.lua");
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let path = env::args_os().nth(1).ok_or("pass a Lua config file path")?;
     let defaults = Defaults {
         host: "127.0.0.1",
         base_port: 8000,
