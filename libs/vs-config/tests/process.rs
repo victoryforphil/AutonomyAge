@@ -4,6 +4,8 @@ use std::env;
 use std::path::Path;
 use std::process::{Command, Output};
 
+use libtest_mimic::{Arguments, Trial};
+
 /// Selects the entry point in the child.
 const ENTRY: &str = "VS_CONFIG_TEST_ENTRY";
 
@@ -24,10 +26,13 @@ fn main() {
         return;
     }
 
-    flags_env_and_exit_codes();
-    #[cfg(feature = "json")]
-    file_selection();
-    println!("process scenarios passed");
+    let test = Trial::test("process_entry_points", || {
+        flags_env_and_exit_codes();
+        #[cfg(feature = "json")]
+        file_selection();
+        Ok(())
+    });
+    libtest_mimic::run(&Arguments::from_args(), vec![test]).exit();
 }
 
 fn run(entry: &str, args: &[&str], vars: &[(&str, &str)]) -> Output {

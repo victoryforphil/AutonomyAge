@@ -21,6 +21,9 @@ thiserror = "2.0.20"
 vs-config-derive = { path = "derive" }
 vs-dir = { path = "../vs-dir", optional = true }
 
+[dev-dependencies]
+libtest-mimic = "0.8.2"
+
 [[example]]
 name = "layered"
 required-features = ["json", "lua", "yaml"]
