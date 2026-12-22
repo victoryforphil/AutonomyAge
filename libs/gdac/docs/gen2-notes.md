@@ -6,13 +6,13 @@ status: active
 
 # GDAC Gen 2 notes
 
-Define one typed Rust config and load it from Lua, CLI flags, and environment variables. Start with the `#[gdac::config]` macro and `let args: Server = gdac::parse_with_file(None);`. Keep direct Serde loading available for apps that only need Lua.
+Define one typed Rust config and load it from a Lua, YAML, or JSON file, CLI flags, and environment variables. Start with the `#[gdac::config]` macro and `let args: Server = gdac::parse_with_file(None);`. Keep direct Serde loading available for apps that only need a file.
 
 ## Product decisions
 
 - Keep the main app example to one public config struct and one parse call. Use `gdac::parse()` for argv and env with an optional `--config` flag. Use `gdac::parse_with_file(Option<&Path>)` when the app expects a file.
-- Resolve the file from `--config`, then an explicit `Some(path)`. With `None`, check the app's prefixed `CONFIG` env var, then `config.lua` in the `.vs` directory selected by `vs-dir`. Use the runtime locator in the layered example so app code can run from outside a Cargo checkout.
-- Resolve values in the order CLI, env, Lua, then `conf` defaults. Keep `-h` and `--help` usable without reading config or running setup. Keep builder methods for explicit test inputs, error handling, and Rust userdata.
+- Resolve the file from `--config`, then an explicit `Some(path)`. With `None`, check the app's prefixed `CONFIG` env var, then the first enabled `config.lua`, `config.yaml`, `config.yml`, or `config.json` in the `.vs` directory selected by `vs-dir`. Use the runtime locator in the layered example so app code can run from outside a Cargo checkout.
+- Resolve values in the order CLI, env, file, then `conf` defaults. Keep `-h` and `--help` usable without reading config or running setup. Keep builder methods for explicit test inputs, error handling, and Rust userdata.
 - Keep three examples in the guide. `layered` shows all three inputs in one run. `service` shows nested Serde data and validation. `defaults` shows Lua using an object supplied by Rust. Inline Lua stays in the crate doctest.
 - Prefer GDAC's wrapper for the main workflow. Keep Serde's derives in the Lua-only schema and `mlua`'s userdata macros in the Rust interop example so readers can recognize the underlying APIs.
 
@@ -37,3 +37,14 @@ The first GDAC loader generated Clap flags and merged source values into a Lua t
 - A `DocumentSource` lends each format's native Serde deserializer to a generic consumer. The same consumer works with Lua and can hand the document to `conf`. This avoids a shared JSON value tree and preserves format details such as TOML datetimes. The parser dependencies are opt-in.
 - The consumer API adds boilerplate, and text documents reparse when consumed again. Try putting the consumer inside GDAC's builder before making the trait part of the default public API. Keep selection and precedence in the same place as the current Lua path.
 - A separate UX question is whether upstream can support a crate-path override so apps can use `#[gdac::config]` with only the GDAC dependency.
+
+## File formats
+
+YAML and JSON shipped from the prototype above. TOML did not.
+
+- `lua`, `yaml`, `json`, and `config` are independent Cargo features. `config` and `lua` stay the defaults. A disabled format adds no parser dependency, and the CLI wrapper works without Lua. The `defaults` example needs `lua-macros`, which replaced an unconditional `mlua` dev-dependency that put Lua in every test build.
+- The file suffix selects the format, so there is no public format or document type. The prototype's `DocumentSource` and `DocumentConsumer` traits became an internal `Consumer`.
+- `--config`, the config env var, and `ConfigBuilder::file` reject unknown suffixes instead of running them as Lua. A path without a suffix is still Lua, for inputs such as `/dev/stdin`. `from_file` keeps loading any unrecognized suffix as Lua for compatibility. `from_file_with`, `from_str`, and `from_str_with` are always Lua.
+- The builder's `lua_file` and `discover_lua_file` became `file` and `discover_file`. Discovery uses a fixed order and the first match wins. Lua is first, so existing setups keep their file.
+- `conf` expects a parsed value tree. After a bad value it keeps reading, and it leaves duplicate and unknown values unread. With a streaming parser that hides the real error behind a later syntax error. `config/overlay.rs` skips unread values and stops at the first document error, which also keeps the field path and line. Lua is a value tree and still lets `conf` report several errors at once.
+- JSON and YAML failures reuse `Error::Deserialize` with the parser's message as text, so no parser types are in the public API. `Error` is now non-exhaustive because its Lua variants depend on a feature.

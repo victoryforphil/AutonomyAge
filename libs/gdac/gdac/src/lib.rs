@@ -1,8 +1,14 @@
-//! Load owned Serde values from trusted Lua 5.4 scripts.
-//! Each script runs in a fresh interpreter and must return exactly one table.
-//! This is not a sandbox: scripts can perform I/O or run indefinitely.
+//! Load owned Serde values from Lua 5.4, YAML, or JSON files.
 //!
-//! ```
+//! The `lua` (default), `yaml`, and `json` Cargo features each add one format,
+//! and [`from_file`] selects it by file suffix. The default `config` feature adds
+//! CLI flags and environment variables, and works with any set of formats.
+//!
+//! Each Lua script runs in a fresh interpreter and must return exactly one table.
+//! This is not a sandbox: load trusted scripts only, because they can perform I/O
+//! or run indefinitely.
+#![cfg_attr(feature = "lua", doc = "```")]
+#![cfg_attr(not(feature = "lua"), doc = "```ignore")]
 //! use serde::Deserialize;
 //!
 //! #[derive(Deserialize)]
@@ -19,18 +25,23 @@ extern crate self as gdac;
 
 #[cfg(feature = "config")]
 mod config;
-mod de;
-#[cfg(feature = "config")]
-mod document;
 pub mod error;
+mod format;
 mod load;
+#[cfg(feature = "lua")]
+mod lua;
 pub mod prelude;
+#[cfg(any(feature = "yaml", feature = "json"))]
+mod text;
 
 #[cfg(feature = "config")]
 pub use config::{parse, parse_with_file, Config, ConfigBuilder, ConfigError};
 pub use error::{Error, Result};
 #[cfg(feature = "config")]
 pub use gdac_derive::config;
-pub use load::{from_file, from_file_with, from_str, from_str_with};
+pub use load::from_file;
+#[cfg(feature = "lua")]
+pub use lua::{from_file_with, from_str, from_str_with};
+#[cfg(feature = "lua")]
 pub use mlua;
 pub use serde;

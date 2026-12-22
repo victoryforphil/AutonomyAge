@@ -3,7 +3,8 @@ use std::path::Path;
 use mlua::{Lua, Table, Value};
 use serde::Deserializer;
 
-use crate::{de::Input, load, Result};
+use super::{de::Input, evaluate};
+use crate::{load, Result};
 
 /// A returned Lua table that other Serde-based loaders can consume.
 pub(crate) struct LuaDocument {
@@ -19,10 +20,10 @@ impl LuaDocument {
         setup: impl FnOnce(&Lua) -> mlua::Result<()>,
     ) -> Result<Self> {
         let path = path.as_ref();
-        let script = load::read_script(path)?;
+        let script = load::read_text(path)?;
         let name = path.to_string_lossy().into_owned();
         let lua = Lua::new();
-        let table = load::evaluate(&lua, &script, &name, setup)?;
+        let table = evaluate(&lua, &script, &name, setup)?;
         Ok(Self {
             table,
             name,

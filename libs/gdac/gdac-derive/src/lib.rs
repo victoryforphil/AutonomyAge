@@ -85,7 +85,7 @@ fn expand(args: TokenStream, mut item: DeriveInput) -> Result<Tokens> {
             #[derive(::conf::Conf)]
             #[conf(serde, display_name = #name)]
             pub struct Args {
-                /// Load configuration from a Lua file.
+                /// Load configuration from a file.
                 #[conf(long = "config", serde(skip), value_parser_os = |path: &::std::ffi::OsStr| {
                     Ok::<::std::path::PathBuf, ::std::convert::Infallible>(path.into())
                 })]

@@ -1,0 +1,112 @@
+//! Run Serde consumers against the native YAML and JSON deserializers.
+
+use std::{marker::PhantomData, path::Path};
+
+use serde::{
+    de::{value, DeserializeOwned, Error as _},
+    Deserializer,
+};
+use serde_path_to_error::Track;
+
+use crate::{load, Error};
+
+/// Why a [`Consumer`] stopped before the end of the document.
+pub(crate) enum Stopped<E> {
+    /// The parser or schema rejected the document with this message.
+    Document(String),
+    /// The consumer failed for a reason of its own.
+    #[cfg_attr(not(feature = "config"), allow(dead_code))]
+    Consumer(E),
+}
+
+/// An operation on a deserializer that borrows its parser's state. YAML only
+/// lends its deserializer to a callback, so it cannot be returned to the caller.
+pub(crate) trait Consumer {
+    type Output;
+    type Error: From<Error>;
+
+    fn consume<'de, D: Deserializer<'de>>(
+        self,
+        name: &str,
+        deserializer: D,
+    ) -> Result<Self::Output, Stopped<Self::Error>>;
+}
+
+/// Deserialize an owned value with its Serde implementation.
+pub(crate) struct Typed<T>(PhantomData<fn() -> T>);
+
+impl<T> Default for Typed<T> {
+    fn default() -> Self {
+        Self(PhantomData)
+    }
+}
+
+impl<T: DeserializeOwned> Consumer for Typed<T> {
+    type Output = T;
+    type Error = Error;
+
+    fn consume<'de, D: Deserializer<'de>>(
+        self,
+        _: &str,
+        deserializer: D,
+    ) -> Result<T, Stopped<Error>> {
+        T::deserialize(deserializer).map_err(|error| Stopped::Document(error.to_string()))
+    }
+}
+
+/// Read a file holding exactly one JSON value.
+#[cfg(feature = "json")]
+pub(crate) fn json<C: Consumer>(path: &Path, consumer: C) -> Result<C::Output, C::Error> {
+    let text = load::read_text(path)?;
+    let input = &path.to_string_lossy();
+    let mut track = Track::new();
+    let mut parser = serde_json::Deserializer::from_str(&text);
+    let deserializer = serde_path_to_error::Deserializer::new(&mut parser, &mut track);
+    let output = consumer
+        .consume(input, deserializer)
+        .map_err(|stopped| stopped.into_error(input, track))?;
+    parser
+        .end()
+        .map_err(|error| invalid(input, Track::new(), error))?;
+    Ok(output)
+}
+
+/// Read a file holding exactly one YAML document.
+#[cfg(feature = "yaml")]
+pub(crate) fn yaml<C: Consumer>(path: &Path, consumer: C) -> Result<C::Output, C::Error> {
+    let text = load::read_text(path)?;
+    let input = &path.to_string_lossy();
+    let mut track = Track::new();
+    let mut stopped = None;
+    // One-line errors with a position, like the JSON ones.
+    let options = serde_saphyr::options! { with_snippet: false };
+    let output = serde_saphyr::with_deserializer_from_str_with_options(&text, options, |parser| {
+        let deserializer = serde_path_to_error::Deserializer::new(parser, &mut track);
+        consumer.consume(input, deserializer).map_err(|reason| {
+            // Fail the callback so the parser skips its end-of-document checks,
+            // and keep the real reason outside its error type.
+            stopped = Some(reason);
+            serde_saphyr::Error::custom("stopped")
+        })
+    });
+    match stopped {
+        Some(stopped) => Err(stopped.into_error(input, track)),
+        None => output.map_err(|error| invalid(input, Track::new(), error).into()),
+    }
+}
+
+impl<E: From<Error>> Stopped<E> {
+    fn into_error(self, input: &str, track: Track) -> E {
+        match self {
+            Self::Document(message) => invalid(input, track, message).into(),
+            Self::Consumer(error) => error,
+        }
+    }
+}
+
+fn invalid(input: &str, track: Track, message: impl std::fmt::Display) -> Error {
+    Error::Deserialize {
+        input: input.to_owned(),
+        source: serde_path_to_error::Error::new(track.path(), value::Error::custom(message)),
+    }
+}

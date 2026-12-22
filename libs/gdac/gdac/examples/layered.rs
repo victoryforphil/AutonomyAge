@@ -1,11 +1,11 @@
-/// Start a service using a Lua file, environment variables, and CLI overrides.
+/// Start a service using a config file, environment variables, and CLI overrides.
 #[gdac::config(env_prefix = "APP_")]
 pub struct Server {
     /// Address to listen on.
     host: String,
     /// TCP port to listen on.
     port: u16,
-    /// Enable TLS. Use APP_TLS=false to override a Lua true value.
+    /// Enable TLS. Use APP_TLS=false to override a true value in the file.
     tls: bool,
 }
 

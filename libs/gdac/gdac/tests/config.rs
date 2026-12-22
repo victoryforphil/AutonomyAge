@@ -1,6 +1,6 @@
 #![cfg(feature = "config")]
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use gdac::{Config, ConfigError};
 use serde::Deserialize;
@@ -20,56 +20,72 @@ pub struct Server {
     peers: Vec<String>,
 }
 
-fn server_file() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/server.lua")
+/// The same settings in every format this build can load.
+const FORMATS: &[&str] = &[
+    #[cfg(feature = "lua")]
+    "lua",
+    #[cfg(feature = "yaml")]
+    "yaml",
+    #[cfg(feature = "json")]
+    "json",
+];
+
+fn fixture(name: &str, format: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name)
+        .with_extension(format)
 }
 
 #[test]
-fn applies_cli_over_env_over_lua_over_conf_defaults() -> Result<(), ConfigError> {
-    let config = Server::builder()
-        .lua_file(server_file())
-        .args(["server"])
-        .env([] as [(&str, &str); 0])
-        .try_parse()?;
-    assert_eq!(config.host, "127.0.0.1");
-    assert_eq!(config.listen_port, 8080);
-    assert!(!config.tls);
+fn applies_cli_over_env_over_file_over_conf_defaults() -> Result<(), ConfigError> {
+    for format in FORMATS {
+        let file = fixture("server", format);
+        let config = Server::builder()
+            .file(&file)
+            .args(["server"])
+            .env([] as [(&str, &str); 0])
+            .try_parse()?;
+        assert_eq!(config.host, "127.0.0.1");
+        assert_eq!(config.listen_port, 8080);
+        assert!(!config.tls);
 
-    let config = Server::builder()
-        .lua_file(server_file())
-        .args(["server"])
-        .env([("APP_LISTEN_PORT", "9000"), ("APP_TLS", "true")])
-        .try_parse()?;
-    assert_eq!(config.listen_port, 9000);
-    assert!(config.tls);
+        let config = Server::builder()
+            .file(&file)
+            .args(["server"])
+            .env([("APP_LISTEN_PORT", "9000"), ("APP_TLS", "true")])
+            .try_parse()?;
+        assert_eq!(config.listen_port, 9000);
+        assert!(config.tls);
 
-    let config = Server::builder()
-        .lua_file("missing.lua")
-        .args([
-            "server",
-            "--config",
-            server_file().to_str().unwrap(),
-            "--listen-port",
-            "9100",
-            "--peers",
-            "first",
-            "--peers",
-            "second",
-        ])
-        .env([
-            ("APP_LISTEN_PORT", "invalid"),
-            ("APP_TLS", "false"),
-            ("APP_PEERS", "other,hosts"),
-        ])
-        .try_parse()?;
-    assert_eq!(config.listen_port, 9100);
-    assert!(!config.tls);
-    assert_eq!(config.peers, ["first", "second"]);
+        let config = Server::builder()
+            .file("missing.toml")
+            .args([
+                "server",
+                "--config",
+                file.to_str().unwrap(),
+                "--listen-port",
+                "9100",
+                "--peers",
+                "first",
+                "--peers",
+                "second",
+            ])
+            .env([
+                ("APP_LISTEN_PORT", "invalid"),
+                ("APP_TLS", "false"),
+                ("APP_PEERS", "other,hosts"),
+            ])
+            .try_parse()?;
+        assert_eq!(config.listen_port, 9100);
+        assert!(!config.tls);
+        assert_eq!(config.peers, ["first", "second"]);
+    }
     Ok(())
 }
 
 #[test]
-fn parses_without_lua_and_names_invalid_sources() -> Result<(), ConfigError> {
+fn parses_without_a_file_and_names_invalid_sources() -> Result<(), ConfigError> {
     let config = Server::builder()
         .args(["server", "--host", "--config", "--tls"])
         .env([("APP_LISTEN_PORT", "8080"), ("APP_PEERS", "a,b")])
@@ -89,20 +105,57 @@ fn parses_without_lua_and_names_invalid_sources() -> Result<(), ConfigError> {
 }
 
 #[test]
-fn shows_help_before_reading_lua_or_running_setup() {
-    let error = Server::builder()
-        .discover_lua_file()
-        .args(["server", "--help"])
-        .env([("APP_CONFIG", "missing.lua")])
-        .setup(|_| panic!("help must not run setup"))
-        .try_parse()
-        .unwrap_err();
-    let ConfigError::Arguments(help) = error else {
-        panic!("{error}")
-    };
-    assert_eq!(help.exit_code(), 0);
-    assert!(help.to_string().contains("APP_LISTEN_PORT"));
-    assert!(help.to_string().contains("--config <FILE>"));
+fn shows_help_before_selecting_or_reading_a_file() {
+    for flag in ["-h", "--help"] {
+        let error = Server::builder()
+            .discover_file()
+            .args(["server", "--config", "missing.toml", flag])
+            .env([("APP_CONFIG", "missing.lua")])
+            .try_parse()
+            .unwrap_err();
+        let ConfigError::Arguments(help) = error else {
+            panic!("{error}")
+        };
+        assert_eq!(help.exit_code(), 0);
+        let help = help.to_string();
+        assert!(help.contains("APP_LISTEN_PORT"));
+        assert!(help.contains("--config <FILE>"));
+        for format in ["lua", "yaml", "json"] {
+            let listed = help.contains(&format!(".{format}"));
+            assert_eq!(listed, FORMATS.contains(&format), "{help}");
+        }
+    }
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn runs_setup_only_for_a_selected_lua_file() -> Result<(), ConfigError> {
+    let script = Path::new(env!("CARGO_TARGET_TMPDIR")).join("setup.lua");
+    std::fs::write(&script, "return { host = host, port = 80 }").unwrap();
+    let config = Server::builder()
+        .file(script)
+        .args(["server"])
+        .env([] as [(&str, &str); 0])
+        .setup(|lua| lua.globals().set("host", "from-rust"))
+        .try_parse()?;
+    assert_eq!(config.host, "from-rust");
+
+    for args in [&["server", "--help"][..], &["server", "--config=x.toml"]] {
+        let result = Server::builder()
+            .file(fixture("server", "lua"))
+            .args(args)
+            .setup(|_| panic!("setup must not run"))
+            .try_parse();
+        assert!(result.is_err());
+    }
+    #[cfg(feature = "json")]
+    Server::builder()
+        .file(fixture("server", "json"))
+        .args(["server"])
+        .env([] as [(&str, &str); 0])
+        .setup(|_| panic!("setup must not run"))
+        .try_parse()?;
+    Ok(())
 }
 
 #[test]
@@ -128,21 +181,60 @@ fn reports_reserved_or_empty_config_options() {
 }
 
 #[test]
-fn discovers_config_from_the_app_environment() -> Result<(), ConfigError> {
-    let config = Server::builder()
-        .discover_lua_file()
-        .args(["server"])
-        .env([("APP_CONFIG", server_file())])
-        .try_parse()?;
-    assert_eq!(config.listen_port, 8080);
+fn selects_a_file_from_the_app_environment() -> Result<(), ConfigError> {
+    for format in FORMATS {
+        let file = fixture("server", format);
+        let config = Server::builder()
+            .discover_file()
+            .args(["server"])
+            .env([("APP_CONFIG", &file)])
+            .try_parse()?;
+        assert_eq!(config.listen_port, 8080);
 
-    let config = Server::builder()
-        .lua_file(server_file())
-        .args(["server"])
-        .env([("APP_CONFIG", "missing.lua")])
-        .try_parse()?;
-    assert_eq!(config.listen_port, 8080);
+        let config = Server::builder()
+            .file(file)
+            .args(["server"])
+            .env([("APP_CONFIG", "missing.lua")])
+            .try_parse()?;
+        assert_eq!(config.listen_port, 8080);
+    }
     Ok(())
+}
+
+#[test]
+fn rejects_unavailable_formats_before_reading() {
+    let load = |path: &str| {
+        Server::builder()
+            .args(["server", "--config", path])
+            .try_parse()
+            .unwrap_err()
+    };
+    for (path, feature) in [
+        ("missing.lua", "lua"),
+        ("missing.yaml", "yaml"),
+        ("missing.YML", "yaml"),
+        ("missing.json", "json"),
+    ] {
+        let error = load(path);
+        let ConfigError::Load(error) = error else {
+            panic!("{error}")
+        };
+        if FORMATS.contains(&feature) {
+            assert!(matches!(error, gdac::Error::Read { .. }), "{error}");
+        } else {
+            assert!(matches!(error, gdac::Error::DisabledFormat { .. }));
+            assert!(error.to_string().contains(&format!("`{feature}` feature")));
+        }
+    }
+    let error = load("missing.toml");
+    assert!(matches!(
+        error,
+        ConfigError::Load(gdac::Error::UnsupportedFormat { .. })
+    ));
+    assert!(error.to_string().contains("missing.toml"), "{error}");
+    for format in FORMATS {
+        assert!(error.to_string().contains(&format!(".{format}")));
+    }
 }
 
 #[derive(Debug)]
@@ -184,22 +276,24 @@ impl Window {
 
 #[test]
 fn validates_once_after_sources_are_combined() -> Result<(), ConfigError> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/invalid_bounds.lua");
-    let window = Window::builder()
-        .lua_file(&path)
-        .args(["window", "--start", "1"])
-        .env([] as [(&str, &str); 0])
-        .try_parse()?;
-    assert_eq!((window.start, window.end), (1, 3));
+    for format in FORMATS {
+        let path = fixture("invalid_bounds", format);
+        let window = Window::builder()
+            .file(&path)
+            .args(["window", "--start", "1"])
+            .env([] as [(&str, &str); 0])
+            .try_parse()?;
+        assert_eq!((window.start, window.end), (1, 3));
 
-    let error = Window::builder()
-        .lua_file(&path)
-        .args(["window"])
-        .env([] as [(&str, &str); 0])
-        .try_parse()
-        .unwrap_err();
-    assert!(matches!(error, ConfigError::Arguments(_)));
-    assert!(error.to_string().contains("start must precede end"));
-    assert!(gdac::from_file::<Window>(path).is_err());
+        let error = Window::builder()
+            .file(&path)
+            .args(["window"])
+            .env([] as [(&str, &str); 0])
+            .try_parse()
+            .unwrap_err();
+        assert!(matches!(error, ConfigError::Arguments(_)));
+        assert!(error.to_string().contains("start must precede end"));
+        assert!(gdac::from_file::<Window>(path).is_err());
+    }
     Ok(())
 }
