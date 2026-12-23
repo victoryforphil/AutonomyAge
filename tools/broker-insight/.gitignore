@@ -1,0 +1,8 @@
+node_modules/
+dist/
+target/
+src-tauri/gen/
+.env
+
+# The repository ignores Cargo.lock by default.
+!src-tauri/Cargo.lock

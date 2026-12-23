@@ -6,23 +6,26 @@ use crate::{
     task::{config::BrokerTaskConfig, BrokerTaskID},
 };
 
+/// MessagePack payload exchanged by the Zenoh broker adapter.
 #[derive(Debug, Deserialize, Serialize)]
-pub(super) enum ZenohBrokerMessage {
+pub enum ZenohBrokerMessage {
     NewTask(BrokerTaskConfig),
     ExecuteTask(Execution),
     TaskResponse(Completion),
 }
 
+/// A request to run a task with its broker clock and inputs.
 #[derive(Debug, Deserialize, Serialize)]
-pub(super) struct Execution {
+pub struct Execution {
     pub id: u64,
     pub task: BrokerTaskConfig,
     pub time: BrokerTime,
     pub inputs: Vec<Datapoint>,
 }
 
+/// The response to an execution, with that execution's ID and outputs.
 #[derive(Debug, Deserialize, Serialize)]
-pub(super) struct Completion {
+pub struct Completion {
     pub id: u64,
     pub task_id: BrokerTaskID,
     pub outputs: Vec<Datapoint>,

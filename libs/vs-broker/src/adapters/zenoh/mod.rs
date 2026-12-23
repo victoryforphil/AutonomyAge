@@ -20,6 +20,7 @@ use super::BrokerAdapterError;
 
 pub use adapter::ZenohBrokerAdapter;
 pub use config::{ZenohBrokerConfig, ZenohBrokerRole};
+pub use message::{Completion, Execution, ZenohBrokerMessage};
 
 fn adapter_error(kind: io::ErrorKind, message: &'static str) -> BrokerAdapterError {
     BrokerAdapterError::Generic(Box::new(io::Error::new(kind, message)))

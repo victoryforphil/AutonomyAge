@@ -1,0 +1,36 @@
+{
+  "name": "broker-insight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "dev:api": "cargo run -p broker-insight -- serve",
+    "build": "vite build",
+    "start": "cargo run --release -p broker-insight -- serve",
+    "typecheck": "tsc --noEmit",
+    "demo:broker": "cargo run -p vs-broker --bin broker_zenoh_server --",
+    "demo:node": "cargo run -p vs-broker --bin broker_zenoh_client --",
+    "desktop": "tauri"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.2.8",
+    "@fontsource/martian-mono": "^5.3.0",
+    "@radix-ui/react-dialog": "^1.1.15",
+    "dockview": "8.11.0",
+    "dockview-react": "8.11.0",
+    "jsonc-parser": "^3.3.1",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.0"
+  }
+}

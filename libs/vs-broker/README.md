@@ -47,6 +47,9 @@ demo tasks again.
 Each terminal logs its role and the incrementing `test/topic/a` value through
 `vs-logging`.
 
+Use [broker-insight](../../tools/broker-insight/) to inspect the traffic in a
+third terminal.
+
 Each broker adapter serves one configured node. `ZenohBrokerConfig` exposes
 `queue_capacity`, `match_timeout`, and `match_poll_interval`.
 
