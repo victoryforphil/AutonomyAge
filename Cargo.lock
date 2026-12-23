@@ -522,7 +522,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "473c7e07f409a8d772161724aa8db6a765a2532a70f9667eeb7b49d3d02fbdca"
 dependencies = [
  "clap_builder",
- "clap_derive",
 ]
 
 [[package]]
@@ -533,22 +532,16 @@ checksum = "7b48fea5a88e9ae728a2dcbedbfc0e730f7d60da42e1cb049a83c9fb8b789889"
 dependencies = [
  "anstream",
  "anstyle",
- "clap_lex",
+ "clap_lex 1.1.0",
  "strsim",
  "terminal_size",
 ]
 
 [[package]]
-name = "clap_derive"
-version = "4.6.4"
+name = "clap_lex"
+version = "0.7.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d012d2b9d65aca7f18f4d9878a045bc17899bba951561ba5ec3c2ba1eed9a061"
-dependencies = [
- "heck",
- "proc-macro2",
- "quote",
- "syn 3.0.3",
-]
+checksum = "c3e64b0cc0439b12df2fa678eae89a1c56a529fd067a9115f7827f1fffd22b32"
 
 [[package]]
 name = "clap_lex"
@@ -567,6 +560,31 @@ name = "condtype"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "baf0a07a401f374238ab8e2f11a104d2851bf9ce711ec69804834de8af45c7af"
+
+[[package]]
+name = "conf"
+version = "0.4.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f37e148dbc927d8aa1d7f07fc6c06db98d2f102485a14239da7f3d8441ed1f46"
+dependencies = [
+ "anstyle",
+ "clap",
+ "clap_lex 0.7.7",
+ "conf_derive",
+ "serde",
+]
+
+[[package]]
+name = "conf_derive"
+version = "0.4.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "def1cc7b12095ba8d2b9b04e27d7524d4b117795a9f1f232d962ea53f1c6b81b"
+dependencies = [
+ "heck",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "const-random"
@@ -872,17 +890,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5443807d6dff69373d433ab9ef5378ad8df50ca6298caf15de6e52e24aaf54d5"
 
 [[package]]
-name = "erased-serde"
-version = "0.4.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c54bb9649de9c5a40d6b8cca14d0f3d5e785b4351af73ba52de5e3b98809075"
-dependencies = [
- "serde",
- "serde_core",
- "typeid",
-]
-
-[[package]]
 name = "errno"
 version = "0.3.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -891,12 +898,6 @@ dependencies = [
  "libc",
  "windows-sys 0.61.2",
 ]
-
-[[package]]
-name = "escape8259"
-version = "0.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f1f0d310082fd5de539d4f41601182241147498444a7695c520288a0cdbead6"
 
 [[package]]
 name = "event-listener"
@@ -1063,6 +1064,80 @@ dependencies = [
  "memchr",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "gdac"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "conf",
+ "gdac-derive",
+ "mlua",
+ "serde",
+ "serde-saphyr",
+ "serde-value",
+ "serde_json",
+ "serde_path_to_error",
+ "thiserror",
+ "vs-dir",
+]
+
+[[package]]
+name = "gdac-build"
+version = "0.1.0"
+dependencies = [
+ "prettyplease",
+ "prost-build",
+ "protox",
+ "syn 3.0.3",
+ "tempfile",
+]
+
+[[package]]
+name = "gdac-derive"
+version = "0.1.0"
+dependencies = [
+ "heck",
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "gdac-example-hello"
+version = "0.1.0"
+dependencies = [
+ "conf",
+ "gdac",
+]
+
+[[package]]
+name = "gdac-example-lua-userdata"
+version = "0.1.0"
+dependencies = [
+ "conf",
+ "gdac",
+ "mlua",
+]
+
+[[package]]
+name = "gdac-example-proto-config"
+version = "0.1.0"
+dependencies = [
+ "conf",
+ "gdac",
+ "gdac-build",
+ "prost",
+]
+
+[[package]]
+name = "gdac-example-server"
+version = "0.1.0"
+dependencies = [
+ "conf",
+ "gdac",
 ]
 
 [[package]]
@@ -1301,6 +1376,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "inventory"
+version = "0.3.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5e1441be27a32db5bbd5cc938e6f105fb6b3b89a00b89640c85faed43d1287fe"
+dependencies = [
+ "rustversion",
+]
+
+[[package]]
 name = "ipnetwork"
 version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1494,12 +1578,13 @@ name = "lab-zenoh-poc"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "conf",
+ "gdac",
  "rmp-serde",
  "serde_json",
  "tokio",
  "tracing",
  "vs-broker",
- "vs-config",
  "vs-data-store",
  "vs-logging",
  "zenoh",
@@ -1597,18 +1682,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "61ff90caf6077a803a240f62fdbe88645a890bbca49ef8174c3cb0404362171d"
 dependencies = [
  "libc",
-]
-
-[[package]]
-name = "libtest-mimic"
-version = "0.8.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14e6ba06f0ade6e504aff834d7c34298e5155c6baca353cc6a4aaff2f9fd7f33"
-dependencies = [
- "anstream",
- "anstyle",
- "clap",
- "escape8259",
 ]
 
 [[package]]
@@ -1784,15 +1857,14 @@ checksum = "b9d9ed6deb2d17dbd89b71140f7fb8c6a3e5d897cd1bbc82ffaec1658bed6983"
 dependencies = [
  "bstr",
  "either",
- "erased-serde",
+ "inventory",
  "libc",
  "maybe-dangling",
  "mlua-sys",
+ "mlua_derive",
  "num-traits",
  "parking_lot",
  "rustc-hash",
- "serde",
- "serde-value",
 ]
 
 [[package]]
@@ -1807,6 +1879,17 @@ dependencies = [
  "lua-src",
  "luajit-src",
  "pkg-config",
+]
+
+[[package]]
+name = "mlua_derive"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9c4070bd35dad9477c94311c4668145bae8991b8accacf7201a77b14cab8a9e3"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -2156,6 +2239,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "prettyplease"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bfe0f4c752e450fc2faf62654f1c134747922825d5b04ca717b8874f41a40c0"
+dependencies = [
+ "proc-macro2",
+ "syn 3.0.3",
+]
+
+[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2194,9 +2287,11 @@ dependencies = [
  "log",
  "multimap",
  "petgraph",
+ "prettyplease",
  "prost",
  "prost-types",
  "regex",
+ "syn 3.0.3",
  "tempfile",
 ]
 
@@ -2631,6 +2726,17 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "serde_path_to_error"
+version = "0.1.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10a9ff822e371bb5403e391ecd83e182e0e77ba7f6fe0160b795797109d1b457"
+dependencies = [
+ "itoa",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -3359,7 +3465,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bincode",
+ "conf",
  "futures",
+ "gdac",
  "log",
  "rand 0.10.2",
  "rmp",
@@ -3369,55 +3477,10 @@ dependencies = [
  "thiserror",
  "tokio",
  "tracing",
- "vs-config",
  "vs-data-store",
  "vs-logging",
  "vs-wtf",
  "zenoh",
-]
-
-[[package]]
-name = "vs-config"
-version = "0.0.1"
-dependencies = [
- "clap",
- "libtest-mimic",
- "mlua",
- "serde",
- "serde-saphyr",
- "serde-value",
- "serde_json",
- "thiserror",
- "vs-config-derive",
- "vs-dir",
-]
-
-[[package]]
-name = "vs-config-build"
-version = "0.0.1"
-dependencies = [
- "anyhow",
- "prost-build",
- "protox",
- "tempfile",
-]
-
-[[package]]
-name = "vs-config-derive"
-version = "0.0.1"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "vs-config-proto-example"
-version = "0.0.1"
-dependencies = [
- "prost",
- "vs-config",
- "vs-config-build",
 ]
 
 [[package]]

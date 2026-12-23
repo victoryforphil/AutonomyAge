@@ -6,8 +6,18 @@ members = [
     "libs/vs-broker",
     "libs/vs-dir",
     "libs/vs-logging",
-    "libs/vs-config",
-    "libs/vs-config/build",
-    "libs/vs-config/derive",
-    "libs/vs-config/examples/proto",
+    "libs/gdac",
+    "libs/gdac/gdac-build",
+    "libs/gdac/gdac-derive",
+    "libs/gdac/examples/hello",
+    "libs/gdac/examples/lua-userdata",
+    "libs/gdac/examples/proto-config",
+    "libs/gdac/examples/server",
 ]
+
+[workspace.dependencies]
+conf = "=0.4.5"
+mlua = { version = "0.12.3", features = ["lua54", "vendored"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_path_to_error = "0.1"
+thiserror = "2"

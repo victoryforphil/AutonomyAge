@@ -1,0 +1,17 @@
+[package]
+name = "gdac-derive"
+version = "0.1.0"
+edition = "2021"
+authors = ["victoryforphil"]
+license = "MIT"
+description = "GDAC's attribute macro for Serde and conf configuration"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+heck = "0.5"
+proc-macro-crate = "3"
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }

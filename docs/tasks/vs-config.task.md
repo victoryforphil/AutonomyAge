@@ -26,5 +26,5 @@ in GDAC.
 
 ## Links
 
-- [vs-config design](../designs/vs-config.design.md)
-- [GDAC Protobuf prototype](https://github.com/victoryforphil/gdac/pull/4)
+- [GDAC design](../designs/gdac.design.md)
+- [GDAC Protobuf prototype](../../libs/gdac/docs/proto-config-experiment.md)

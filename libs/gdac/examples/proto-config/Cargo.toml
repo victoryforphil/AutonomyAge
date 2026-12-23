@@ -1,0 +1,18 @@
+[package]
+name = "gdac-example-proto-config"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+lua = ["gdac/lua"]
+yaml = ["gdac/yaml"]
+json = ["gdac/json"]
+
+[dependencies]
+conf = "=0.4.5"
+gdac = { path = "../.." }
+prost = "0.14"
+
+[build-dependencies]
+gdac-build = { path = "../../gdac-build" }

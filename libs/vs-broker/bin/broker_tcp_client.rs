@@ -13,20 +13,20 @@ use vs_broker::{
 use vs_data_store::topics::TopicKey;
 use vs_logging::{init_logging, LogArgs};
 
-#[vs_config::config]
-struct BrokerTcpClientArgs {
+#[gdac::config(env_prefix = "BROKER_TCP_CLIENT_")]
+pub struct BrokerTcpClientArgs {
     /// IP address to connect to
-    #[vs_config::field(short, default = "127.0.0.1")]
+    #[gdac::field(conf(short, long, env), default = "127.0.0.1")]
     address: String,
 
     /// Port to connect to
-    #[vs_config::field(short, default = 3000)]
+    #[gdac::field(conf(short, long, env), default = 3000)]
     port: u16,
 }
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let args: BrokerTcpClientArgs = vs_config::parse();
+    let args: BrokerTcpClientArgs = gdac::parse();
     let _logging = init_logging(LogArgs::new("broker-tcp-client"))?;
     let connect_addr = format!("{}:{}", args.address, args.port);
 

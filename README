@@ -12,7 +12,7 @@ libs/
   vs-wtf        Core time primitives (Timepoint, Timespan, Timecode)
   vs-data-store  In-memory datastore + bucketed primitives + topics + serde
   vs-broker     Broker / commander node system on top of the datastore
-  vs-config     Typed startup settings from CLI, environment, and optional files
+  gdac          Typed startup settings from CLI, environment, and optional files
 ```
 
 ## Crates
@@ -31,13 +31,13 @@ The broker. Builds on `vs-data-store` + `vs-wtf` to provide a broker node,
 commanders, task definitions, and TCP, channel, and Zenoh adapters. Includes
 TCP and Zenoh client/server demos.
 
-### vs-config
+### GDAC
 
 Define startup settings in one Rust struct. Load flags and environment variables
 by default, and enable JSON, YAML, or Lua for file-based settings.
-See the [quick start](libs/vs-config/README.md) and
-[design](docs/designs/vs-config.design.md).
-For shared Protobuf schemas, use the [build helper](libs/vs-config/build/README.md).
+See the [quick start](libs/gdac/README.md) and
+[design](docs/designs/gdac.design.md).
+For shared Protobuf schemas, use [gdac-build](libs/gdac/docs/proto-config-experiment.md).
 
 ## Building
 

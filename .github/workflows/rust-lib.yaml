@@ -48,10 +48,21 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.package }}
-      - name: Build
-        run: cargo build -p "${{ matrix.package }}" --locked
-      - name: Test
-        run: cargo nextest run -p "${{ matrix.package }}" --locked
+      - name: Build and test
+        shell: bash
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          features=()
+          test_options=()
+          if [[ "$PACKAGE" == gdac-example-lua-userdata ]]; then
+            features+=(--features lua)
+          fi
+          if [[ "$PACKAGE" == gdac-example-* ]]; then
+            test_options+=(--no-tests=pass)
+          fi
+          cargo build -p "$PACKAGE" --locked "${features[@]}"
+          cargo nextest run -p "$PACKAGE" --locked "${features[@]}" "${test_options[@]}"
 
   # Workspace-wide coverage. Best effort: never blocks the run going green.
   coverage:
