@@ -1,0 +1,23 @@
+[package]
+name = "broker-insight-desktop"
+version = "0.1.0"
+edition = "2021"
+description = "A local workbench for inspecting vs-broker traffic"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+axum = "0.8"
+broker-insight = { path = "../bridge" }
+clap = { version = "4.6.6", features = ["derive"] }
+include_dir = "0.7"
+mime_guess = "2"
+open = "5"
+tauri = { version = "2", features = [] }
+tokio = { version = "1", features = ["net"] }
+
+# A separate workspace, so that building the Rust crates at the repository root
+# does not need WebKitGTK or a built frontend.
+[workspace]
