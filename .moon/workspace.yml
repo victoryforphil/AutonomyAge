@@ -1,0 +1,6 @@
+projects:
+  autonomyage: .
+  sitl: tools/ardupilot-sitl
+
+vcs:
+  defaultBranch: main

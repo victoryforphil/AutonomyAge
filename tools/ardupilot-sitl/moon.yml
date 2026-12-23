@@ -1,0 +1,11 @@
+taskOptions:
+  cache: false
+  runInCI: false
+
+tasks:
+  build:
+    command: [docker, compose, build, ardupilot-sitl]
+  up:
+    command: [docker, compose, up, --build, --detach, ardupilot-sitl]
+  down:
+    command: [docker, compose, down, ardupilot-sitl]

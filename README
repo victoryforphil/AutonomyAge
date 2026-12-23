@@ -42,9 +42,24 @@ For shared Protobuf schemas, use [gdac-build](libs/gdac/docs/proto-config-experi
 ## Building
 
 ```sh
-cargo build
-cargo test
+./cli.sh setup
+./cli.sh cargo build
+./cli.sh cargo test
 ```
+
+`./cli.sh proto sync` refreshes the pinned toolchain.
+
+## ArduPilot SITL
+
+```sh
+./cli.sh sitl up
+./cli.sh sitl down
+```
+
+The simulator publishes MAVLink TCP at `127.0.0.1:15760`. Override the host
+port with `AUTONOMYAGE_SITL_PORT`, the starting location with
+`AUTONOMYAGE_SITL_HOME` (latitude, longitude, altitude, heading), or the
+simulation speed with `AUTONOMYAGE_SITL_SPEEDUP`.
 
 ## Version bumps / dependency updates
 

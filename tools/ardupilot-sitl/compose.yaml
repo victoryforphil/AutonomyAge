@@ -1,0 +1,14 @@
+name: autonomyage-sitl
+
+services:
+  ardupilot-sitl:
+    build:
+      context: .
+    init: true
+    command:
+      - --home
+      - "${AUTONOMYAGE_SITL_HOME:-34.20699,-117.40128,14,270}"
+      - --speedup
+      - "${AUTONOMYAGE_SITL_SPEEDUP:-1}"
+    ports:
+      - "127.0.0.1:${AUTONOMYAGE_SITL_PORT:-15760}:5760"
