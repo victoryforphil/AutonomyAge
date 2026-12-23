@@ -63,6 +63,10 @@ simulation speed with `AUTONOMYAGE_SITL_SPEEDUP`.
 
 ## Version bumps / dependency updates
 
+Opted-in Rust crates ship through one release PR. See the
+[crate release guide](docs/designs/crate-release.design.md) for versioning,
+enrollment, and publishing.
+
 External dependency version bumps are applied crate-by-crate. Changes stay
 minimal (version string only where possible) and any behavioural risk is called
 out in code comments plus `OPEN_RISKS.md`.

@@ -2,6 +2,7 @@
 name = "gdac-derive"
 version = "0.1.0"
 edition = "2021"
+publish = false
 authors = ["victoryforphil"]
 license = "MIT"
 description = "GDAC's attribute macro for Serde and conf configuration"

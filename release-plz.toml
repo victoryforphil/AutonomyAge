@@ -1,0 +1,13 @@
+[workspace]
+release_always = false
+git_tag_name = "{{ package }}-v{{ version }}"
+git_release_name = "{{ package }} v{{ version }}"
+publish_all_features = true
+
+[[package]]
+name = "gdac"
+version_group = "gdac"
+
+[[package]]
+name = "gdac-derive"
+version_group = "gdac"

@@ -1,0 +1,103 @@
+name: Crate Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [closed]
+  workflow_dispatch:
+
+concurrency:
+  group: crate-release
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish approved crates
+    if: >-
+      vars.CRATE_RELEASE_ENABLED == 'true' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'release-plz-')
+    runs-on: ubuntu-latest
+    environment: crates-io
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - name: Check the approved release snapshot
+        env:
+          REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git cat-file -e "$REVIEWED_HEAD^{commit}" || git fetch --no-tags origin "$REVIEWED_HEAD"
+          if ! git diff --quiet "$REVIEWED_HEAD" HEAD; then
+            echo '::error::The merged tree differs from the release PR head. Refresh the release PR against main before merging.'
+            exit 1
+          fi
+          packages="$(python3 .github/scripts/release_packages.py)"
+          test "$packages" != '[]'
+      - name: Publish to crates.io and GitHub
+        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        with:
+          command: release
+          registry: crates-io
+          token: ${{ secrets.CARGO_BOOTSTRAP_TOKEN }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  release-pr:
+    name: Update release PR
+    needs: publish
+    if: >-
+      !cancelled() &&
+      vars.CRATE_RELEASE_ENABLED == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch' ||
+       needs.publish.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - name: Discover opted-in crates
+        id: packages
+        run: |
+          packages="$(python3 .github/scripts/release_packages.py)"
+          echo "list=$packages" >> "$GITHUB_OUTPUT"
+      - name: Create release bot token
+        if: steps.packages.outputs.list != '[]'
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Create or update the release PR
+        if: steps.packages.outputs.list != '[]'
+        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        with:
+          command: release-pr
+          registry: crates-io
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}

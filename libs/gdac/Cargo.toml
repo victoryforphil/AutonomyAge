@@ -2,6 +2,7 @@
 name = "gdac"
 version = "0.1.0"
 edition = "2021"
+publish = false
 authors = ["victoryforphil"]
 license = "MIT"
 description = "Load typed Serde configuration from args, env, and optional Lua, YAML, or JSON files"

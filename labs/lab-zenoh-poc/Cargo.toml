@@ -2,6 +2,7 @@
 name = "lab-zenoh-poc"
 version = "0.1.0"
 edition = "2021"
+publish = false
 description = "Exchange vs-broker messages between two Zenoh peers"
 
 [dependencies]
