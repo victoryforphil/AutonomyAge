@@ -7,13 +7,15 @@ use vs_data_store::primitives::Primitives;
 use vs_logging::init_logging_test;
 use zenoh::Config;
 
-use super::args::Args;
+use super::args::{cli, settings};
 use super::{receive_once, send_tick};
 
 #[test]
 fn startup_settings_and_subcommand_options_work_together() {
-    let (args, matches): (Args, _) = vs_config::Loader::new()
-        .args([
+    let cli = cli().unwrap();
+    let matches = cli
+        .clone()
+        .try_get_matches_from([
             "lab-zenoh-poc",
             "send",
             "--key",
@@ -21,11 +23,13 @@ fn startup_settings_and_subcommand_options_work_together() {
             "--topic",
             "my/topic",
         ])
+        .unwrap();
+    let args = settings(&cli, &matches)
         .env([
             ("LAB_ZENOH_POC_KEY", "ignored"),
             ("LAB_ZENOH_POC_TIMEOUT_SECS", "7"),
         ])
-        .try_load_with_matches()
+        .try_parse()
         .unwrap();
     assert_eq!(args.key, "my/key");
     assert_eq!(args.timeout_secs, 7);

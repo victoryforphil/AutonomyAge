@@ -19,7 +19,7 @@ Define one typed Rust config and load it from a Lua, YAML, or JSON file, CLI fla
 
 ## Why `conf`
 
-The first GDAC loader generated Clap flags and merged source values into a Lua table. [PR #3](https://github.com/victoryforphil/gdac/pull/3) tested using `conf`'s builder with GDAC's Lua table deserializer. It preserved CLI and env layering and showed where the libraries differ. PR #3 was merged into [PR #2](https://github.com/victoryforphil/gdac/pull/2), and the wrapper adopted `conf` as the default CLI frontend.
+The first GDAC loader generated Clap flags and merged source values into a Lua table. The prototype tested `conf`'s builder with GDAC's Lua table deserializer and preserved CLI and env layering. The wrapper then adopted `conf` as the default CLI frontend. The imported Git history records both changes.
 
 - `conf` builds on Clap for flags and help and provides its own configuration defaults and validation. Standard `#[serde(...)]` attributes still control `from_file` and `from_str`. Use `#[conf(validation_predicate = validate)]` for checks on layered settings, and call the same Rust validator from Serde if both paths need it.
 - Upstream `Conf` code generation currently needs a public config struct and a direct `conf` dependency because it refers to `::conf`. The wrapper hides its generated CLI helper type and keeps the Lua document adapter internal.

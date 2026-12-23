@@ -1,9 +1,9 @@
 [package]
 name = "gdac-example-hello"
-version.workspace = true
-edition.workspace = true
+version = "0.1.0"
+edition = "2021"
 publish = false
 
 [dependencies]
 conf = "=0.4.5"
-gdac = { path = "../../gdac" }
+gdac = { path = "../.." }

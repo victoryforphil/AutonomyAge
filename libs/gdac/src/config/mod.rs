@@ -52,7 +52,7 @@ fn default_config_path() -> Result<Option<PathBuf>, ConfigError> {
     }
     let config = vs_dir::DirConfig::new(".vs").with_env("VS_DIR_BASE");
     let dir = vs_dir::DirLocator::new(config, Path::new("."))
-        .and_then(|locator| locator.app_dir())
+        .and_then(|locator| locator.app_dir_path())
         .map_err(|source| ConfigError::Locate(source.into_boxed_dyn_error()))?;
     for extension in Format::EXTENSIONS {
         let path = dir.join("config").with_extension(extension);
@@ -291,6 +291,27 @@ fn config_arg<T: Conf>(
     args: &[OsString],
     config_env: &'static str,
 ) -> Result<Option<PathBuf>, ConfigError> {
+    let matches = config_command::<T>(config_env)?
+        .try_get_matches_from(args)
+        .map_err(conf::Error::from)?;
+    let path = matches
+        .get_raw("_config")
+        .and_then(|mut values| values.next());
+    if path.is_some_and(OsStr::is_empty) {
+        return Err(ConfigError::EmptyConfigPath);
+    }
+    Ok(path.map(PathBuf::from))
+}
+
+/// Build the CLI for a GDAC type so an application can add command routing.
+///
+/// Pass explicit setting flags from the matches to the config builder to
+/// resolve their types, environment overrides, files, and defaults.
+pub fn cli_command<C: Config>() -> Result<clap::Command, ConfigError> {
+    config_command::<C::Args>(C::CONFIG_ENV)
+}
+
+fn config_command<T: Conf>(config_env: &'static str) -> Result<clap::Command, ConfigError> {
     let options: Vec<_> = T::PROGRAM_OPTIONS.iter().collect();
     if options.iter().any(|option| {
         option.id != "_config"
@@ -303,7 +324,7 @@ fn config_arg<T: Conf>(
     }
     // Conf needs the document before its normal parse. Check syntax and
     // early exits via the same command. These hidden APIs are pinned to 0.4.5.
-    let matches = T::get_parser(&conf::ParsedEnv::default(), options)?
+    let command = T::get_parser(&conf::ParsedEnv::default(), options)?
         .into_command()
         .mut_args(|arg| {
             if arg.get_id() == "_config" {
@@ -319,14 +340,6 @@ fn config_arg<T: Conf>(
             } else {
                 arg
             }
-        })
-        .try_get_matches_from(args)
-        .map_err(conf::Error::from)?;
-    let path = matches
-        .get_raw("_config")
-        .and_then(|mut values| values.next());
-    if path.is_some_and(OsStr::is_empty) {
-        return Err(ConfigError::EmptyConfigPath);
-    }
-    Ok(path.map(PathBuf::from))
+        });
+    Ok(command)
 }

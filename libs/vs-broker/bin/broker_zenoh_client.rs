@@ -21,21 +21,21 @@ use vs_logging::{init_logging, LogArgs};
 use vs_wtf::Timespan;
 
 /// Run a talker task on a remote Zenoh broker node.
-#[vs_config::config]
-struct BrokerZenohClientArgs {
+#[gdac::config(env_prefix = "BROKER_ZENOH_CLIENT_")]
+pub struct BrokerZenohClientArgs {
     /// Node ID shared by the broker and node.
-    #[vs_config::field(default = 1)]
+    #[gdac::field(default = 1)]
     node_id: NodeID,
 
     /// Zenoh key prefix shared by the broker and node.
-    #[vs_config::field(default = "vs-broker/v1/dev")]
+    #[gdac::field(default = "vs-broker/v1/dev")]
     key_prefix: String,
 
     /// TCP endpoint to connect to. Omit for multicast discovery.
     endpoint: Option<String>,
 
     /// Seconds to wait for a matching broker subscription.
-    #[vs_config::field(default = "30")]
+    #[gdac::field(default = "30")]
     match_timeout_secs: NonZeroU64,
 }
 
@@ -59,7 +59,7 @@ impl BrokerTask for Talker {
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let args: BrokerZenohClientArgs = vs_config::parse();
+    let args: BrokerZenohClientArgs = gdac::parse();
     let _logging = init_logging(LogArgs::new("broker-zenoh-client"))?;
     let node_id = args.node_id;
     let mut config = ZenohBrokerConfig::new(ZenohBrokerRole::Node { node_id }, args.key_prefix);

@@ -31,7 +31,7 @@ See the [example manifest](../examples/proto-config/Cargo.toml).
 ```sh
 cargo run -p gdac-example-proto-config -- --help
 BROKER_LISTEN_PORT=7200 cargo run -p gdac-example-proto-config --features lua -- \
-  --config examples/proto-config/config.lua --name bench -a 0.0.0.0
+  --config libs/gdac/examples/proto-config/config.lua --name bench -a 0.0.0.0
 ```
 
 The second command gets the name and address from flags, port from the
@@ -64,9 +64,7 @@ variables, and defaults.
 - Conf 0.4.5 recognizes bare `Option` and `Vec` names. The build normalizes
   those type paths in Prost's generated Rust syntax.
 
-The experiment works as an optional build-time adapter for apps that share a
-schema across languages. A typed Rust struct remains the smaller authoring
-surface for Rust-only apps. Porting the adapter to `vs-config` can wait for a
-consumer that benefits from the shared schema.
+The adapter is an optional build dependency for apps that share a schema across
+languages. Apps can also define their GDAC settings directly in Rust.
 See [Prost attribute generation](https://docs.rs/prost-build/latest/prost_build/struct.Config.html)
 and [the example](../examples/proto-config/).

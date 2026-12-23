@@ -1,23 +1,38 @@
-[workspace]
-resolver = "2"
-members = [
-    "gdac",
-    "gdac-build",
-    "gdac-derive",
-    "examples/hello",
-    "examples/server",
-    "examples/lua-userdata",
-    "examples/proto-config",
-]
-
-[workspace.package]
+[package]
+name = "gdac"
 version = "0.1.0"
 edition = "2021"
 authors = ["victoryforphil"]
 license = "MIT"
+description = "Load typed Serde configuration from args, env, and optional Lua, YAML, or JSON files"
 
-[workspace.dependencies]
-mlua = { version = "0.12.3", features = ["lua54", "vendored"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_path_to_error = "0.1"
-thiserror = "2"
+[features]
+default = ["config"]
+config = ["dep:clap", "dep:conf", "dep:gdac-derive", "dep:serde-value"]
+discovery = ["config", "dep:vs-dir"]
+lua = ["dep:mlua", "dep:serde-value"]
+yaml = ["dep:serde-saphyr", "dep:serde-value"]
+json = ["dep:serde_json", "dep:serde-value"]
+# Enable mlua's userdata macros for Lua-enabled builds.
+lua-macros = ["lua", "mlua/macros"]
+
+[dependencies]
+clap = { version = "4.6", optional = true }
+conf = { workspace = true, optional = true }
+gdac-derive = { version = "0.1.0", path = "gdac-derive", optional = true }
+mlua = { workspace = true, optional = true }
+serde.workspace = true
+serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize"], optional = true }
+serde-value = { version = "0.7", optional = true }
+serde_json = { version = "1", optional = true }
+serde_path_to_error.workspace = true
+thiserror.workspace = true
+vs-dir = { path = "../vs-dir", optional = true }
+
+[[test]]
+name = "discovery"
+required-features = ["config"]
+
+[[test]]
+name = "load"
+required-features = ["lua"]

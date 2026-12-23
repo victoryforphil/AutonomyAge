@@ -26,21 +26,21 @@ use vs_logging::{init_logging, LogArgs};
 use vs_wtf::Timespan;
 
 /// Run a Zenoh broker with a local listener task.
-#[vs_config::config]
-struct BrokerZenohServerArgs {
+#[gdac::config(env_prefix = "BROKER_ZENOH_SERVER_")]
+pub struct BrokerZenohServerArgs {
     /// Node ID shared by the broker and node.
-    #[vs_config::field(default = 1)]
+    #[gdac::field(default = 1)]
     node_id: NodeID,
 
     /// Zenoh key prefix shared by the broker and node.
-    #[vs_config::field(default = "vs-broker/v1/dev")]
+    #[gdac::field(default = "vs-broker/v1/dev")]
     key_prefix: String,
 
     /// TCP endpoint to listen on. Omit for multicast discovery.
     endpoint: Option<String>,
 
     /// Seconds to wait for a matching node subscription.
-    #[vs_config::field(default = "30")]
+    #[gdac::field(default = "30")]
     match_timeout_secs: NonZeroU64,
 }
 
@@ -71,7 +71,7 @@ impl BrokerTask for Listener {
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let args: BrokerZenohServerArgs = vs_config::parse();
+    let args: BrokerZenohServerArgs = gdac::parse();
     let _logging = init_logging(LogArgs::new("broker-zenoh-server"))?;
     let node_id = args.node_id;
     let mut config = ZenohBrokerConfig::new(ZenohBrokerRole::Broker { node_id }, args.key_prefix);

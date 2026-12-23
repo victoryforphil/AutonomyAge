@@ -11,7 +11,8 @@ serde_json = "1.0.151"
 tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread", "time"] }
 tracing = "0.1.44"
 vs-broker = { path = "../../libs/vs-broker" }
-vs-config = { path = "../../libs/vs-config" }
+conf.workspace = true
+gdac = { path = "../../libs/gdac" }
 vs-data-store = { path = "../../libs/vs-data-store" }
 vs-logging = { path = "../../libs/vs-logging" }
 zenoh = { version = "1.10.2", default-features = false, features = ["transport_tcp"] }

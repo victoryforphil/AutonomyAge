@@ -1,9 +1,9 @@
 [package]
 name = "gdac-derive"
-version.workspace = true
-edition.workspace = true
-authors.workspace = true
-license.workspace = true
+version = "0.1.0"
+edition = "2021"
+authors = ["victoryforphil"]
+license = "MIT"
 description = "GDAC's attribute macro for Serde and conf configuration"
 
 [lib]

@@ -49,7 +49,9 @@ pub mod prelude;
 mod text;
 
 #[cfg(feature = "config")]
-pub use config::{parse, parse_with_file, Config, ConfigBuilder, ConfigError};
+pub use clap;
+#[cfg(feature = "config")]
+pub use config::{cli_command, parse, parse_with_file, Config, ConfigBuilder, ConfigError};
 pub use error::{Error, Result};
 #[cfg(feature = "config")]
 pub use gdac_derive::config;

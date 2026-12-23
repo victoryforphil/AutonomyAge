@@ -61,9 +61,9 @@ Enable each format you want in your app's GDAC dependency. The filename suffix d
 | `json` | `.json` | [config.json](examples/server/config.json) |
 
 ```sh
-cargo run -p gdac-example-server --features yaml -- --config examples/server/config.yaml
-cargo run -p gdac-example-server --features json -- --config examples/server/config.json
-cargo run -p gdac-example-server --features lua -- --config examples/server/config.lua
+cargo run -p gdac-example-server --features yaml -- --config libs/gdac/examples/server/config.yaml
+cargo run -p gdac-example-server --features json -- --config libs/gdac/examples/server/config.json
+cargo run -p gdac-example-server --features lua -- --config libs/gdac/examples/server/config.lua
 ```
 
 Each prints `127.0.0.1:8080 workers=3..=12`. A disabled format reports the feature to enable. A path without a suffix uses Lua if that feature is enabled. YAML needs Rust 1.89 or newer, and vendored Lua needs a C compiler. [serde-saphyr](https://docs.rs/serde-saphyr/3.1.0/serde_saphyr/)
@@ -75,12 +75,12 @@ Source the tracked `.test.env` fixture in a subshell to export sample values for
 ```sh
 (
   set -a
-  . ./examples/server/.test.env
+  . ./libs/gdac/examples/server/.test.env
   set +a
 
-  cargo run -p gdac-example-server --features yaml -- --config examples/server/config.yaml
+  cargo run -p gdac-example-server --features yaml -- --config libs/gdac/examples/server/config.yaml
   cargo run -p gdac-example-server --features yaml -- \
-    --config examples/server/config.yaml --listen-port 8400
+    --config libs/gdac/examples/server/config.yaml --listen-port 8400
 )
 ```
 
@@ -121,7 +121,7 @@ Nested maps merge by key. A later scalar, list, or explicit null replaces the ea
 To layer CLI flags and env on top, use `ServerConfig::builder().files(files).try_parse()` with `gdac::Config` in scope. A `--config FILE` flag selects that file in place of the builder's list. The server demo reads the list from `APP_CONFIG_FILES`, using `:` between paths on Unix and `;` on Windows.
 
 ```sh
-APP_CONFIG_FILES=examples/server/config.yaml:examples/server/project.config.json \
+APP_CONFIG_FILES=libs/gdac/examples/server/config.yaml:libs/gdac/examples/server/project.config.json \
   cargo run -p gdac-example-server --features yaml,json
 ```
 
@@ -135,7 +135,7 @@ The macro adds `Serialize` and `#[serde(default)]` for this mode. Nested types a
 
 ## Load a Serde struct directly
 
-Use `gdac::from_file` for a single document. For Lua in a Rust string, see the [`from_str` example](gdac/src/lib.rs). Lua structs and maps use string keys, and lists use consecutive indices starting at 1.
+Use `gdac::from_file` for a single document. For Lua in a Rust string, see the [`from_str` example](src/lib.rs). Lua structs and maps use string keys, and lists use consecutive indices starting at 1.
 
 Standard `#[serde(...)]` attributes control direct loading, including on a `#[gdac::config]` struct. The CLI/env builder also supports per-field `#[conf(default_value = "...")]` and `#[conf(validation_predicate = validate)]` for checks.
 
@@ -144,9 +144,9 @@ Standard `#[serde(...)]` attributes control direct loading, including on a `#[gd
 The Lua userdata demo uses one `#[gdac::config]` struct. The script returns only `port`. GDAC fills `host` and `health_port` from `ServiceConfig::default()`. The builder also registers a default config as `defaults` to demonstrate calling Rust from Lua. The script calls `defaults:port_with_offset(80)` to compute the port. [Service args.rs](examples/lua-userdata/src/args.rs) · [defaults.lua](examples/lua-userdata/defaults.lua)
 
 ```sh
-cargo run -p gdac-example-lua-userdata --features lua -- --config examples/lua-userdata/defaults.lua
+cargo run -p gdac-example-lua-userdata --features lua -- --config libs/gdac/examples/lua-userdata/defaults.lua
 SERVICE_PORT=8200 cargo run -p gdac-example-lua-userdata --features lua -- \
-  --config examples/lua-userdata/defaults.lua --health-port 8201
+  --config libs/gdac/examples/lua-userdata/defaults.lua --health-port 8201
 ```
 
 The first command prints service port `8080` from Lua and health port `8001` from Rust. The second uses the env and CLI overrides. `#[gdac::config(defaults)]` supplies the fallback for omitted fields. The setup hook provides the userdata for scripts that want to call Rust.
