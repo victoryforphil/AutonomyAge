@@ -1,0 +1,28 @@
+syntax = "proto2";
+
+// Custom options that gdac-build reads from the compiled descriptors. Everything
+// else comes from plain protobuf: comments, `[default = ...]`, and nesting.
+package gdac;
+
+import "google/protobuf/descriptor.proto";
+
+// 50000-99999 is protobuf's range for options private to an organization.
+extend google.protobuf.MessageOptions {
+  optional ConfigOptions config = 50000;
+}
+
+extend google.protobuf.FieldOptions {
+  optional ConfigFieldOptions field = 50000;
+}
+
+message ConfigOptions {
+  // Prefix for every environment variable. Set it on the root message only.
+  optional string env_prefix = 1;
+  // Rust function to check resolved values, such as "ListenConfig::validate".
+  optional string validate = 2;
+}
+
+message ConfigFieldOptions {
+  // One-character flag to accept alongside the long flag.
+  optional string short = 1;
+}

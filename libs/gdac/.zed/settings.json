@@ -1,0 +1,11 @@
+{
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "cargo": {
+          "features": ["gdac-example-lua-userdata/lua"]
+        }
+      }
+    }
+  }
+}

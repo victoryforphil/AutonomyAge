@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "gdac",
+    "gdac-build",
+    "gdac-derive",
+    "examples/hello",
+    "examples/server",
+    "examples/lua-userdata",
+    "examples/proto-config",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["victoryforphil"]
+license = "MIT"
+
+[workspace.dependencies]
+mlua = { version = "0.12.3", features = ["lua54", "vendored"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_path_to_error = "0.1"
+thiserror = "2"
