@@ -1,0 +1,10 @@
+taskOptions:
+  cache: false
+
+tasks:
+  check:
+    command: [proto, run, rust, --, check, --locked, -p, ash-framework, -p, ash-node, -p, ash-message]
+  build:
+    command: [proto, run, rust, --, build, --locked, -p, ash-framework, -p, ash-node, -p, ash-message]
+  test:
+    command: [proto, run, rust, --, test, --locked, -p, ash-framework, -p, ash-node, -p, ash-message]

@@ -1,43 +1,15 @@
-# Victory Suite (`vs-*`)
+# AutonomyAge
 
-Making robots badly in rust.
+Reusable Rust components and experimental frameworks for autonomy tooling.
 
-This is a Cargo workspace. All first-party crates live under `libs/` and share the
-`vs-` prefix (short for **Victory Suite**).
-
-## Structure
-
-```
-libs/
-  vs-wtf        Core time primitives (Timepoint, Timespan, Timecode)
-  vs-data-store  In-memory datastore + bucketed primitives + topics + serde
-  vs-broker     Broker / commander node system on top of the datastore
-  gdac          Typed startup settings from CLI, environment, and optional files
-```
-
-## Crates
-
-### vs-wtf
-The time library. Provides `Timepoint`, `Timespan`, and `Timecode` primitives with
-lossless conversions between unit scales.
-
-### vs-data-store
-The datastore. Bucketed, typed primitives with a topic/key model, retention,
-serialization (`rmp-serde`, `bincode`), and a TCP listener. Includes a demo (`main`)
-and benchmarks (`divan`).
-
-### vs-broker
-The broker. Builds on `vs-data-store` + `vs-wtf` to provide a broker node,
-commanders, task definitions, and TCP, channel, and Zenoh adapters. Includes
-TCP and Zenoh client/server demos.
-
-### GDAC
-
-Define startup settings in one Rust struct. Load flags and environment variables
-by default, and enable JSON, YAML, or Lua for file-based settings.
-See the [quick start](libs/gdac/README.md) and
-[design](docs/designs/gdac.design.md).
-For shared Protobuf schemas, use [gdac-build](libs/gdac/docs/proto-config-experiment.md).
+| Area | Contents |
+| --- | --- |
+| [Common](common/) | [Time](common/vs-wtf/README.md), [directory lookup](common/vs-dir/README.md), [logging](common/vs-logging/README.md), and [GDAC configuration](common/gdac/README.md). |
+| [Victory Suite](frameworks/victory-suite/README.md) | Broker, datastore, and Broker Insight. |
+| [Ash](frameworks/ash/README.md) | Experimental framework, node, and message crates. |
+| [Arrowhead](frameworks/arrowhead/README.md) | Arrow-based framework starter, node, and message crates. |
+| [Labs](labs/) | Independently runnable experiments. |
+| [Tools](tools/) | Repository tooling, including ArduPilot SITL. |
 
 ## Building
 

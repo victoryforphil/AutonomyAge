@@ -1,0 +1,6 @@
+.git
+**/.env
+**/dist
+**/node_modules
+**/target
+frameworks/victory-suite/tools/broker-insight/src-tauri

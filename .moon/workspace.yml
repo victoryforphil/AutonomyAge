@@ -1,5 +1,9 @@
 projects:
   autonomyage: .
+  ash: frameworks/ash
+  arrowhead: frameworks/arrowhead
+  victory-suite: frameworks/victory-suite
+  zenoh-lab: labs/lab-zenoh-poc
   sitl: tools/ardupilot-sitl
 
 vcs:

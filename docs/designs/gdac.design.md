@@ -85,7 +85,7 @@ It reads comments, defaults, and typed options from the schema and emits
 ordinary Rust structs with GDAC attributes. The compiler is bundled
 through `protox`, and the generated types use Prost. CLI and env remain the default
 for the example, and the Lua demo enables its parser explicitly.
-See the [Protobuf guide](../../libs/gdac/docs/proto-config-experiment.md).
+See the [Protobuf guide](../../common/gdac/docs/proto-config-experiment.md).
 
 ## Integration
 
@@ -96,10 +96,10 @@ through the same path and adds `send` and `recv` routing to the generated CLI.
 These programs retain their environment variable names. Directory and logging
 policy stay with their owning crates.
 
-The [examples](../../libs/gdac/README.md) cover a hello app, nested settings,
+The [examples](../../common/gdac/README.md) cover a hello app, nested settings,
 ordered file overlays, Lua userdata, and Protobuf generation.
 
 ## Reference
 
-The [Gen 2 notes](../../libs/gdac/docs/gen2-notes.md) record the configuration
+The [Gen 2 notes](../../common/gdac/docs/gen2-notes.md) record the configuration
 workflow, parser integration, and precedence decisions from the standalone project.

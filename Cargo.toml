@@ -1,26 +1,43 @@
 [workspace]
+resolver = "2"
 members = [
+    "common/vs-dir",
+    "common/vs-logging",
+    "common/vs-wtf",
+    "common/gdac",
+    "common/gdac/gdac-build",
+    "common/gdac/gdac-derive",
+    "common/gdac/examples/*",
+    "frameworks/ash/crates/*",
+    "frameworks/arrowhead",
+    "frameworks/arrowhead/crates/*",
+    "frameworks/victory-suite/crates/*",
+    "frameworks/victory-suite/tools/broker-insight/bridge",
+]
+exclude = [
+    "frameworks/victory-suite/tools/broker-insight/src-tauri",
     "labs/lab-zenoh-poc",
-    "libs/vs-data-store",
-    "libs/vs-wtf",
-    "libs/vs-broker",
-    "libs/vs-dir",
-    "libs/vs-logging",
-    "tools/broker-insight/bridge",
-    "libs/gdac",
-    "libs/gdac/gdac-build",
-    "libs/gdac/gdac-derive",
-    "libs/gdac/examples/hello",
-    "libs/gdac/examples/lua-userdata",
-    "libs/gdac/examples/proto-config",
-    "libs/gdac/examples/server",
 ]
 
-exclude = ["tools/broker-insight/src-tauri"]
+[workspace.package]
+edition = "2021"
+publish = false
 
 [workspace.dependencies]
+arrowhead-message = { path = "frameworks/arrowhead/crates/arrowhead-message" }
+arrowhead-node = { path = "frameworks/arrowhead/crates/arrowhead-node" }
+ash-message = { path = "frameworks/ash/crates/ash-message" }
+ash-node = { path = "frameworks/ash/crates/ash-node" }
 conf = "=0.4.5"
+gdac = { path = "common/gdac", version = "0.1.0" }
+gdac-build = { path = "common/gdac/gdac-build" }
+gdac-derive = { path = "common/gdac/gdac-derive", version = "0.1.0" }
 mlua = { version = "0.12.3", features = ["lua54", "vendored"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_path_to_error = "0.1"
 thiserror = "2"
+vs-broker = { path = "frameworks/victory-suite/crates/vs-broker", version = "0.1.0" }
+vs-data-store = { path = "frameworks/victory-suite/crates/vs-data-store", version = "0.0.1" }
+vs-dir = { path = "common/vs-dir", version = "0.1.0" }
+vs-logging = { path = "common/vs-logging", version = "0.1.0" }
+vs-wtf = { path = "common/vs-wtf", version = "0.0.1" }

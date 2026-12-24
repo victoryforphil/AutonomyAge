@@ -1,0 +1,14 @@
+[package]
+name = "gdac-example-server"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+lua = ["gdac/lua"]
+yaml = ["gdac/yaml"]
+json = ["gdac/json"]
+
+[dependencies]
+conf = "=0.4.5"
+gdac.workspace = true
