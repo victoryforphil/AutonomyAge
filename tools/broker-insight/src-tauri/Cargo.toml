@@ -2,6 +2,7 @@
 name = "broker-insight-desktop"
 version = "0.1.0"
 edition = "2021"
+publish = false
 description = "A local workbench for inspecting vs-broker traffic"
 license = "MIT"
 

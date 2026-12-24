@@ -1,72 +1,144 @@
 name: Rust
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  workflow_dispatch:
 
 concurrency:
-  group: rust-ci-${{ github.ref }}
+  group: >-
+    rust-ci-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
+    github.event.label.name != 'ci:full' && github.event.label.name != 'ci:coverage' &&
+    github.run_id || github.ref }}
   cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
 
+permissions:
+  contents: read
+
 jobs:
-  # Discover every workspace crate and emit a dynamic matrix entry per crate.
-  # Using `cargo metadata` keeps this resilient to crate (re)naming / moves.
   crates:
+    if: >-
+      !github.event.pull_request.draft &&
+      (github.event.action != 'labeled' && github.event.action != 'unlabeled' ||
+       github.event.label.name == 'ci:full' || github.event.label.name == 'ci:coverage')
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
+      packages: ${{ steps.packages.outputs.workspace }}
+      release-matrix: ${{ steps.packages.outputs.release }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Discover affected crates
+        id: packages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          FULL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+          IS_RELEASE_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release-plz-') }}
+        run: |
+          options=()
+          release='[]'
+          if [[ -n "$BASE_SHA" ]]; then
+            options+=(--changed-since "$BASE_SHA")
+            if [[ "$IS_RELEASE_PR" == true ]]; then
+              options+=(--release-pr)
+            fi
+            release="$(python3 .github/scripts/release_packages.py "${options[@]}")"
+          fi
+          if [[ "$FULL" == true ]]; then
+            options=()
+          fi
+          workspace="$(python3 .github/scripts/release_packages.py --workspace "${options[@]}")"
+          echo "workspace=$workspace" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - name: Test CI scripts
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+
+  tests:
+    name: Test changed crates
+    needs: crates
+    if: needs.crates.outputs.packages != '[]'
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
-      - name: Discover workspace crates
-        id: matrix
-        shell: bash
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: rust-ci
+      - name: Run tests and doctests
+        env:
+          PACKAGES: ${{ needs.crates.outputs.packages }}
         run: |
-          matrix="$(cargo metadata --no-deps --locked --format-version 1 \
-            | jq -c '[.packages[] | select(.targets | map(.kind) | flatten | index("lib") or index("bin")) | .name]')"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          echo "Discovered crates: $matrix"
+          args=()
+          while IFS= read -r package; do
+            args+=(-p "$package")
+            if [[ "$package" == gdac-example-lua-userdata ]]; then
+              args+=(--features gdac-example-lua-userdata/lua)
+            fi
+          done < <(jq -r '.[]' <<< "$PACKAGES")
+          cargo test --locked "${args[@]}"
 
-  # One job per crate: build then test with cargo-nextest.
-  build-test:
+  release-features:
+    name: Release features (${{ matrix.package }})
     needs: crates
+    if: needs.crates.outputs.release-matrix != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        package: ${{ fromJson(needs.crates.outputs.matrix) }}
+        package: ${{ fromJSON(needs.crates.outputs.release-matrix) }}
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
-      - uses: taiki-e/install-action@nextest
-      - name: Cache
-        uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.package }}
-      - name: Build and test
-        shell: bash
+          key: release-${{ matrix.package }}
+      - name: Test with all features, including doctests
         env:
           PACKAGE: ${{ matrix.package }}
-        run: |
-          features=()
-          test_options=()
-          if [[ "$PACKAGE" == gdac-example-lua-userdata ]]; then
-            features+=(--features lua)
-          fi
-          if [[ "$PACKAGE" == gdac-example-* ]]; then
-            test_options+=(--no-tests=pass)
-          fi
-          cargo build -p "$PACKAGE" --locked "${features[@]}"
-          cargo nextest run -p "$PACKAGE" --locked "${features[@]}" "${test_options[@]}"
+        run: cargo test --locked --all-features -p "$PACKAGE"
 
-  # Workspace-wide coverage. Best effort: never blocks the run going green.
+  release-archive:
+    name: Release archive
+    needs: crates
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'release-plz-') &&
+      needs.crates.outputs.release-matrix != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Package the release batch together
+        env:
+          PACKAGES: ${{ needs.crates.outputs.release-matrix }}
+        run: |
+          package_args=()
+          while IFS= read -r package; do
+            package_args+=(-p "$package")
+          done < <(jq -r '.[]' <<< "$PACKAGES")
+          cargo package --locked --all-features "${package_args[@]}"
+
+  rust-checks:
+    name: Rust checks
+    needs: [crates, tests, release-features, release-archive]
+    if: ${{ !cancelled() && needs.crates.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify required Rust jobs succeeded
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS"
+
   coverage:
     runs-on: ubuntu-latest
+    needs: crates
+    if: contains(github.event.pull_request.labels.*.name, 'ci:coverage')
     continue-on-error: true
     steps:
       - uses: actions/checkout@v5
@@ -74,13 +146,9 @@ jobs:
         with:
           components: llvm-tools-preview
       - uses: taiki-e/install-action@cargo-llvm-cov
-      - uses: taiki-e/install-action@nextest
-      - name: Collect coverage data (including doctests)
-        run: |
-          cargo llvm-cov --no-report nextest
-          cargo llvm-cov report --lcov --output-path lcov.info
-      - name: Upload coverage
-        uses: codecov/codecov-action@v1
+      - name: Collect coverage
+        run: cargo llvm-cov --locked --workspace --lcov --output-path lcov.info
+      - uses: actions/upload-artifact@v4
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
+          name: rust-coverage
+          path: lcov.info
