@@ -2,7 +2,17 @@
 name = "vs-wtf"
 version = "0.0.1"
 edition = "2021"
-publish = false
+publish = ["crates-io"]
+license = "Apache-2.0"
+description = "Exact time types and a ROS tf2 style coordinate transform buffer"
+repository = "https://github.com/victoryforphil/AutonomyAge"
+documentation = "https://docs.rs/vs-wtf"
+readme = "README.md"
+keywords = ["time", "transform", "tf2", "ros", "robotics"]
+categories = ["date-and-time", "science::robotics"]
 
 [dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1.0.151"

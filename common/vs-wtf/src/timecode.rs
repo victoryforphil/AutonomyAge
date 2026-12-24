@@ -2,11 +2,26 @@ use std::ops::{Add, Sub};
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+const NANOS_PER_SEC: u32 = 1_000_000_000;
+
+/// An unsigned count of seconds and nanoseconds.
+///
+/// Comparison and arithmetic use the exact total in nanoseconds. There are no
+/// negative values: subtraction stops at zero, and [`Timecode::checked_sub`]
+/// reports it. Addition stops at [`Timecode::MAX`].
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Default)]
 pub struct Timecode {
     pub(crate) secs: u64,
     pub(crate) nanos: u32,
 }
+
+impl PartialEq for Timecode {
+    fn eq(&self, other: &Self) -> bool {
+        self.ns() == other.ns()
+    }
+}
+
+impl Eq for Timecode {}
 
 impl PartialOrd for Timecode {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
@@ -21,23 +36,43 @@ impl Ord for Timecode {
 }
 
 impl Timecode {
+    /// The largest value.
+    pub const MAX: Timecode = Timecode {
+        secs: u64::MAX,
+        nanos: NANOS_PER_SEC - 1,
+    };
+
+    /// Seconds as a float. Precision below one nanosecond is truncated, and at
+    /// large values `f64` is coarser than that. Negative values and NaN give
+    /// zero. Use [`Timecode::new_ns`] for exact values.
     pub fn new_secs(secs: f64) -> Timecode {
-        let secs = secs;
-        let nanos = (secs.fract() * 1_000_000_000.0) as u32;
-        Timecode {
-            secs: secs as u64,
-            nanos,
+        // Infinity has no fraction, so it needs its own case.
+        if secs >= u64::MAX as f64 {
+            return Timecode::MAX;
+        }
+        Timecode::new(secs as u64, (secs.fract() * 1_000_000_000.0) as u32)
+    }
+
+    /// Carries whole seconds out of `nanos`, stopping at [`Timecode::MAX`].
+    pub fn new(secs: u64, nanos: u32) -> Timecode {
+        Timecode::new_ns(u128::from(secs) * u128::from(NANOS_PER_SEC) + u128::from(nanos))
+    }
+
+    /// Exact nanoseconds, stopping at [`Timecode::MAX`].
+    pub fn new_ns(nanos: u128) -> Timecode {
+        let per_sec = u128::from(NANOS_PER_SEC);
+        match u64::try_from(nanos / per_sec) {
+            Ok(secs) => Timecode {
+                secs,
+                nanos: (nanos % per_sec) as u32,
+            },
+            Err(_) => Timecode::MAX,
         }
     }
 
-    pub fn new(secs: u64, nanos: u32) -> Timecode {
-        Timecode { secs, nanos }
-    }
-
-    pub fn new_ns(nanos: u128) -> Timecode {
-        let secs = (nanos / 1_000_000_000) as u64;
-        let nanos = (nanos % 1_000_000_000) as u32;
-        Timecode { secs, nanos }
+    /// `self - rhs`, or `None` if `rhs` is larger.
+    pub fn checked_sub(self, rhs: Timecode) -> Option<Timecode> {
+        self.ns().checked_sub(rhs.ns()).map(Timecode::new_ns)
     }
 
     pub fn zero() -> Timecode {
@@ -83,8 +118,7 @@ impl Sub for Timecode {
     type Output = Timecode;
 
     fn sub(self, rhs: Timecode) -> Timecode {
-        let secs = self.secs() - rhs.secs();
-        Timecode::new_secs(secs)
+        Timecode::new_ns(self.ns().saturating_sub(rhs.ns()))
     }
 }
 
@@ -92,8 +126,7 @@ impl Add for Timecode {
     type Output = Timecode;
 
     fn add(self, rhs: Timecode) -> Timecode {
-        let secs = self.secs() + rhs.secs();
-        Timecode::new_secs(secs)
+        Timecode::new_ns(self.ns().saturating_add(rhs.ns()))
     }
 }
 
@@ -196,5 +229,53 @@ mod tests_math {
         let c = a + b;
         assert_eq!(c.secs, 1);
         assert_eq!(c.nanos, 500_000_000);
+    }
+}
+#[cfg(test)]
+mod tests_exact {
+    use super::*;
+
+    /// 2026, where one `f64` second step is about 200 ns.
+    const NOW: u128 = 1_798_000_000_000_000_000;
+
+    #[test]
+    fn keeps_nanoseconds_at_a_current_date() {
+        let now = Timecode::new_ns(NOW);
+        for gap in [1, 100, 20_000] {
+            let later = Timecode::new_ns(NOW + gap);
+            assert_eq!((later - now).ns(), gap);
+            assert_eq!((now + Timecode::new_ns(gap)).ns(), NOW + gap);
+        }
+    }
+
+    #[test]
+    fn a_negative_difference_is_zero_or_none() {
+        let (early, late) = (Timecode::new(1, 0), Timecode::new(3, 500_000_000));
+        assert_eq!(early - late, Timecode::zero());
+        assert_eq!(early.checked_sub(late), None);
+        assert_eq!(late.checked_sub(early), Some(Timecode::new(2, 500_000_000)));
+    }
+
+    #[test]
+    fn overflow_stops_at_the_largest_value() {
+        assert_eq!(Timecode::MAX + Timecode::new(0, 1), Timecode::MAX);
+        assert_eq!(Timecode::new(u64::MAX, u32::MAX), Timecode::MAX);
+        assert_eq!(Timecode::new_ns(u128::MAX), Timecode::MAX);
+        assert_eq!(Timecode::new_hz(0.0), Timecode::MAX);
+        assert_eq!(Timecode::new_secs(-1.5), Timecode::zero());
+        assert_eq!(Timecode::new_secs(f64::NAN), Timecode::zero());
+    }
+
+    /// Serde can build a value whose `nanos` holds whole seconds.
+    #[test]
+    fn serde_keeps_the_value_and_its_order() {
+        let exact = Timecode::new_ns(NOW + 1);
+        let text = serde_json::to_string(&exact).unwrap();
+        assert_eq!(text, r#"{"secs":1798000000,"nanos":1}"#);
+        assert_eq!(serde_json::from_str::<Timecode>(&text).unwrap(), exact);
+
+        let carried: Timecode = serde_json::from_str(r#"{"secs":1,"nanos":2000000000}"#).unwrap();
+        assert_eq!(carried, Timecode::new(3, 0));
+        assert!(carried < Timecode::new(3, 1));
     }
 }

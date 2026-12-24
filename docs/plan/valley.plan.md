@@ -44,7 +44,9 @@ Files to port: `src/result.rs`, `src/sil_validator.rs`,
 
 ## SKY-POSE BLOCKER — RESOLVED
 
-**Decision: port `SkyPose` (+ its support types) into a new `vs-wtf::transforms` module.**
+**Decision: port `SkyPose` (+ its support types) into the `vs-wtf::transforms` module.**
+The module already holds the TF buffer (`TfBuffer`, `Transform`, `Stamp`). Add the pose
+types beside it, as new files.
 Do **not** define a local pose type in `vs-valley`.
 
 Rationale:
@@ -175,9 +177,9 @@ libs/vs-valley/
 
 ```
 libs/vs-wtf/src/
-  lib.rs                # add `pub mod transforms;` + `pub use transforms::*;`
+  lib.rs                # has `pub mod transforms;`; add `pub use transforms::*;` if wanted
   transforms/
-    mod.rs              # pub use pose::SkyPose; pub use vector::{SkyVec2,SkyVec3,SkyVec4};
+    mod.rs              # exists; add: pub use pose::SkyPose; pub use vector::{SkyVec2,SkyVec3,SkyVec4};
                         # pub use quaternion::Quaternion; pub use frame::{SkyFrame,CoordinateSystem};
     vector.rs
     quaternion.rs
@@ -248,7 +250,7 @@ still holds `failed_at: Option<vs_wtf::Timecode>`.
 
 ## Next steps
 
-1. Add `transforms` module to `vs-wtf` (SkyPose + SkyVec3/SkyVec2/SkyVec4 + Quaternion + SkyFrame).
+1. Add the pose types to `vs_wtf::transforms` (SkyPose + SkyVec3/SkyVec2/SkyVec4 + Quaternion + SkyFrame).
 2. Create `libs/vs-valley` and register it in the workspace.
 3. Port `result.rs` / `validator/mod.rs` / the five validators / `SILValidator` with the
    exact mapping above.

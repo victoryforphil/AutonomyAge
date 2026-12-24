@@ -3,9 +3,6 @@ name: Crate Release
 on:
   push:
     branches: [main]
-  pull_request_target:
-    branches: [main]
-    types: [closed]
   workflow_dispatch:
     inputs:
       bump:
@@ -25,14 +22,37 @@ permissions:
   contents: read
 
 jobs:
-  publish:
-    name: Publish approved crates
+  find-release:
+    name: Find a merged release PR
     if: >-
       vars.CRATE_RELEASE_ENABLED == 'true' &&
-      github.event_name == 'pull_request_target' &&
-      github.event.pull_request.merged &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      startsWith(github.event.pull_request.head.ref, 'vfp/agent/release-plz-')
+      github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      head: ${{ steps.find.outputs.head }}
+    steps:
+      - name: Match the pushed commit to a release PR
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '
+            [.[] | select(
+              .merged_at != null
+              and .merge_commit_sha == env.GITHUB_SHA
+              and .base.ref == "main"
+              and .head.repo.full_name == env.GITHUB_REPOSITORY
+              and (.head.ref | startswith("vfp/agent/release-plz-"))
+            )][0].head.sha // ""')"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish approved crates
+    needs: find-release
+    if: needs.find-release.outputs.head != ''
     runs-on: ubuntu-latest
     environment: crates-io
     timeout-minutes: 60
@@ -43,15 +63,15 @@ jobs:
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
-          # This job only runs after a same-repository release PR has merged.
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          # The pushed commit that merged a same-repository release PR.
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: stable
       - name: Check the approved release snapshot
         env:
-          REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
+          REVIEWED_HEAD: ${{ needs.find-release.outputs.head }}
         run: |
           git cat-file -e "$REVIEWED_HEAD^{commit}" || git fetch --no-tags origin "$REVIEWED_HEAD"
           if ! git diff --quiet "$REVIEWED_HEAD" HEAD; then
@@ -71,14 +91,15 @@ jobs:
 
   release-pr:
     name: Update release PR
-    needs: publish
+    needs: [find-release, publish]
     if: >-
       !cancelled() &&
       vars.CRATE_RELEASE_ENABLED == 'true' &&
       github.ref == 'refs/heads/main' &&
+      needs.find-release.result != 'failure' &&
+      needs.publish.result != 'failure' &&
       (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && inputs.bump == 'auto') ||
-       needs.publish.result == 'success')
+       (github.event_name == 'workflow_dispatch' && inputs.bump == 'auto'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
