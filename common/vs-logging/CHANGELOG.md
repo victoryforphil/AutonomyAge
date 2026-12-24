@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.2](https://github.com/victoryforphil/AutonomyAge/releases/tag/vs-logging-v0.0.2) - 2026-12-23
+
+### Added
+
+- Add console-only stdout and stderr, caller-specified file destinations, and configurable filtering and formatting.
+- Gate file output and its dependencies behind the default-enabled `file` Cargo feature.
+
 ## [0.0.1](https://github.com/victoryforphil/AutonomyAge/releases/tag/vs-logging-v0.0.1) - 2026-12-23
 
 ### Added

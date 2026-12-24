@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.2](https://github.com/victoryforphil/AutonomyAge/releases/tag/vs-dir-v0.0.2) - 2026-12-23
+
+### Added
+
+- Add an exact application-directory override and report the resolution source.
+- Document the directory feature inventory.
+
 ## [0.0.1](https://github.com/victoryforphil/AutonomyAge/releases/tag/vs-dir-v0.0.1) - 2026-12-23
 
 ### Added
