@@ -3,7 +3,7 @@ name: Crate Release
 on:
   push:
     branches: [main]
-  pull_request:
+  pull_request_target:
     branches: [main]
     types: [closed]
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
     name: Publish approved crates
     if: >-
       vars.CRATE_RELEASE_ENABLED == 'true' &&
-      github.event_name == 'pull_request' &&
+      github.event_name == 'pull_request_target' &&
       github.event.pull_request.merged &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'vfp/agent/release-plz-')
@@ -43,6 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
+          # This job only runs after a same-repository release PR has merged.
           ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31

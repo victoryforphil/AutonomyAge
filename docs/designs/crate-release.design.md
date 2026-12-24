@@ -93,8 +93,8 @@ Merging the replacement is the publish approval.
    can update it in place.
 3. Require the **Rust checks** status and an up-to-date branch before merging
    into `main`. Create a GitHub environment named `crates-io` for the
-   publishing job. Allow `vfp/agent/release-plz-*` in its deployment branch
-   policy. GitHub uses the PR head branch for this environment check.
+   publishing job and restrict it to `main`. The job runs from the trusted
+   base branch and checks out the approved merge commit.
 4. Add an expiring crates.io API token to that environment as
    `CARGO_BOOTSTRAP_TOKEN`. Scope it to the first batch and `publish-new`.
    Include `publish-update` if the same batch also updates existing crates.
