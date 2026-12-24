@@ -112,7 +112,7 @@ before merging the next release PR.
 
 ## Readiness audit
 
-The first batch is `vs-dir` and `vs-logging` at `0.1.0` under Apache-2.0.
+The first batch is `vs-dir` and `vs-logging` at `0.0.1` under Apache-2.0.
 Prepare GDAC and its derive crate together after their license is resolved.
 Release `vs-wtf` once its public time
 semantics are defined and tested. Follow with datastore, then broker, as their
