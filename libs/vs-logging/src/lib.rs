@@ -1,4 +1,4 @@
-//! Shared console and file logging for Victory Suite applications.
+#![doc = include_str!("../README.md")]
 
 mod config;
 mod file;
