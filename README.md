@@ -6,7 +6,7 @@ Reusable Rust components and experimental frameworks for autonomy tooling.
 | --- | --- |
 | [Common](common/) | [Time](common/vs-wtf/README.md), [directory lookup](common/vs-dir/README.md), [logging](common/vs-logging/README.md), and [GDAC configuration](common/gdac/README.md). |
 | [Victory Suite](frameworks/victory-suite/README.md) | Broker, datastore, and Broker Insight. |
-| [Ash](frameworks/ash/README.md) | Experimental framework, node, and message crates. |
+| [Ash](frameworks/ash/README.md) | Experimental Rust crates, Python runtime, and Unreal Zenoh plugin. |
 | [Arrowhead](frameworks/arrowhead/README.md) | Arrow-based framework starter, node, and message crates. |
 | [Labs](labs/) | Independently runnable experiments. |
 | [Tools](tools/) | Repository tooling, including ArduPilot SITL. |

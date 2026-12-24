@@ -14,8 +14,10 @@ will not open or build as checked out. How it should consume
 
 | Option | Result on UE 5.8.4 Linux |
 | --- | --- |
-| `"AdditionalPluginDirectories": [ ".." ]` in `AshSim.uproject` | Editor build and packaging pass. Pointing it at the plugin folder itself finds nothing. |
-| Link at `Plugins/AshZenoh` | Fails with Unreal Build Accelerator on, at the `libzenohc.so` copy step. Builds with `-NoUBA`. |
+| `AdditionalPluginDirectories` naming a folder that holds only the plugin | Editor build, Development package, and packaged run pass. Needs the plugin one folder level down, for example `AshLinkUnrealPlugin/AshZenoh/`. |
+| `AdditionalPluginDirectories: [ ".." ]` with the current layout | Builds and packages, but the packaged game does not start, because the folder also holds this project. |
+| `AdditionalPluginDirectories` naming the plugin folder itself | The plugin is not found. |
+| Link at `Plugins/AshZenoh` | Editor build fails with Unreal Build Accelerator on, at the `libzenohc.so` copy step. With `-NoUBA` the editor build, package, and packaged run pass. |
 | Real copy at `Plugins/AshZenoh` | Editor build passes. It duplicates the source. |
 
 See the [import task note](../../../../../docs/tasks/ash-framework-import.task.md)
