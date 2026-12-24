@@ -1,0 +1,109 @@
+name: ArduPilot SITL image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ardupilot-sitl.yaml
+      - tools/ardupilot-sitl/Dockerfile
+      - tools/ardupilot-sitl/compose.yaml
+  workflow_dispatch:
+
+concurrency:
+  group: ghcr-ardupilot-sitl
+  queue: max
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  SITL_IMAGE: ghcr.io/victoryforphil/ardupilot-sitl
+  DOCKER_BUILD_RECORD_UPLOAD: 'false'
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Authenticate to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Check for an existing commit image
+        id: commit-image
+        run: |
+          image="$SITL_IMAGE:sha-$GITHUB_SHA"
+          echo "ref=$image" >> "$GITHUB_OUTPUT"
+          if docker buildx imagetools inspect "$image" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build the SITL image
+        if: steps.commit-image.outputs.exists == 'false'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: tools/ardupilot-sitl
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.commit-image.outputs.ref }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/tools/ardupilot-sitl/README.md
+          cache-from: type=gha,scope=ardupilot-sitl
+          cache-to: type=gha,scope=ardupilot-sitl,mode=max
+      - name: Publish the commit image
+        if: steps.commit-image.outputs.exists == 'false'
+        env:
+          COMMIT_IMAGE: ${{ steps.commit-image.outputs.ref }}
+        run: |
+          docker push "$COMMIT_IMAGE"
+          docker image rm "$COMMIT_IMAGE"
+      - name: Pull the image and verify MAVLink
+        env:
+          AUTONOMYAGE_SITL_IMAGE: ${{ steps.commit-image.outputs.ref }}
+          AUTONOMYAGE_SITL_PORT: '15760'
+        run: |
+          compose() { docker compose -f tools/ardupilot-sitl/compose.yaml "$@"; }
+          trap 'compose down' EXIT
+          compose pull
+          compose up --detach --pull never
+          if ! python3 - <<'PY'
+          import os
+          import socket
+          import time
+
+          port = int(os.environ["AUTONOMYAGE_SITL_PORT"])
+          deadline = time.monotonic() + 60
+          while time.monotonic() < deadline:
+              try:
+                  with socket.create_connection(("127.0.0.1", port), timeout=2) as stream:
+                      if stream.recv(1) in (b"\xfe", b"\xfd"):
+                          print("Received a MAVLink frame from SITL")
+                          break
+              except OSError:
+                  pass
+              time.sleep(0.5)
+          else:
+              raise SystemExit("No MAVLink frame reached the TCP socket")
+          PY
+          then
+            compose logs --tail 50
+            exit 1
+          fi
+      - name: Promote the verified image to main
+        env:
+          COMMIT_IMAGE: ${{ steps.commit-image.outputs.ref }}
+        run: |
+          docker tag "$COMMIT_IMAGE" "$SITL_IMAGE:main"
+          docker push "$SITL_IMAGE:main"
+          digest="$(docker image inspect "$COMMIT_IMAGE" --format '{{index .RepoDigests 0}}')"
+          printf 'Published `%s` and `%s` from `%s`.\n' \
+            "$SITL_IMAGE:main" "$COMMIT_IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"

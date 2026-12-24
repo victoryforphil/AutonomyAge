@@ -4,8 +4,8 @@ taskOptions:
 
 tasks:
   build:
-    command: [docker, compose, build, ardupilot-sitl]
+    command: [docker, build, --tag, 'autonomyage-sitl:local', .]
   up:
-    command: [docker, compose, up, --build, --detach, ardupilot-sitl]
+    command: [docker, compose, up, --detach, ardupilot-sitl]
   down:
     command: [docker, compose, down, ardupilot-sitl]

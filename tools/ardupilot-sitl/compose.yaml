@@ -2,8 +2,7 @@ name: autonomyage-sitl
 
 services:
   ardupilot-sitl:
-    build:
-      context: .
+    image: ${AUTONOMYAGE_SITL_IMAGE:-ghcr.io/victoryforphil/ardupilot-sitl:main}
     init: true
     command:
       - --home
