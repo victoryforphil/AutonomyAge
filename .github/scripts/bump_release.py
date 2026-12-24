@@ -106,8 +106,8 @@ def main():
             name for name, package in packages.items()
             if any(
                 dependency["kind"] != "dev"
-                and dependency["path"]
-                and directories.get(Path(dependency["path"])) in affected
+                and (path := dependency.get("path"))
+                and directories.get(Path(path)) in affected
                 for dependency in package["dependencies"]
             )
         }
