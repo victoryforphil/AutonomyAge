@@ -51,6 +51,22 @@ Use the release PR option. Tags are created by the publish job and use the
 
 [Release-plz version groups](https://release-plz.dev/docs/config#the-version_group-field)
 
+## Request a major or minor bump
+
+Run **Crate Release** on `main` from the Actions tab and select `major` or
+`minor`. A major bump such as `0.0.1` to `1.0.0` resets the minor and patch.
+A minor bump such as `0.0.1` to `0.1.0` resets the patch.
+
+Optionally enter comma-separated public crate names. An empty field uses the
+pending release set, or every opted-in crate when the set is empty. The job
+keeps other pending changes, updates workspace dependencies, and respects
+version groups. It opens the replacement before closing the previous release
+PR.
+
+Automatic planning leaves a manual release PR in place. Rerun the bump after
+new work lands on `main` to include that work without losing the selected bump.
+Merging the replacement is the publish approval.
+
 ## CI cost controls
 
 - Draft PRs defer Rust jobs until ready. Documentation
@@ -68,14 +84,17 @@ Use the release PR option. Tags are created by the publish job and use the
    and add registry versions to any sibling path dependencies. Test the
    normalized archives together with `cargo package --locked --all-features -p
    <crate> -p <dependent>`.
-2. Install a repository-scoped GitHub App with **Contents** and **Pull
-   requests** read/write. Set the repository variable `RELEASE_APP_CLIENT_ID`
-   and secret `RELEASE_APP_PRIVATE_KEY`. The installation token lets the
-   bot-created PR run CI automatically. Keep edits to the release PR on the
-   bot branch automated so release-plz can update it in place.
+2. For automatic PR checks, install a repository-scoped GitHub App with
+   **Contents** and **Pull requests** read/write. Set the repository variable
+   `RELEASE_APP_CLIENT_ID` and secret `RELEASE_APP_PRIVATE_KEY`. You can also
+   allow GitHub Actions to create PRs in repository settings and use the
+   built-in token. Approve workflow runs on the bot PR when GitHub prompts.
+   Keep edits to the release PR on the bot branch automated so release-plz
+   can update it in place.
 3. Require the **Rust checks** status and an up-to-date branch before merging
    into `main`. Create a GitHub environment named `crates-io` for the
-   publishing job. Restrict that environment to `main`.
+   publishing job and restrict it to `main`. The job runs from the trusted
+   base branch and checks out the approved merge commit.
 4. Add an expiring crates.io API token to that environment as
    `CARGO_BOOTSTRAP_TOKEN`. Scope it to the first batch and `publish-new`.
    Include `publish-update` if the same batch also updates existing crates.
@@ -86,11 +105,9 @@ Use the release PR option. Tags are created by the publish job and use the
    repository, `crate-release.yaml`, and the `crates-io` environment.
    Remove and revoke the bootstrap token. Later publish jobs use OIDC.
 
-To bootstrap before the GitHub App is installed, run `release-plz update
-  --registry crates-io` on a fresh `vfp/agent/release-plz-` branch based on `main`.
-Open the PR from that branch in this repository and review it normally.
-The publishing job accepts a merged release PR while automatic PR updates
-wait for `RELEASE_APP_CLIENT_ID`.
+You can also bootstrap locally by running
+`release-plz update --registry crates-io` on a fresh
+`vfp/agent/release-plz-` branch based on `main` and opening a PR from that branch.
 
 For subsequent new crates, use the bootstrap token for the enrollment batch
 while it is needed. If existing crates are configured to require Trusted

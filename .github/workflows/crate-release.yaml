@@ -3,10 +3,19 @@ name: Crate Release
 on:
   push:
     branches: [main]
-  pull_request:
+  pull_request_target:
     branches: [main]
     types: [closed]
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Version increment for the next release PR
+        type: choice
+        default: auto
+        options: [auto, minor, major]
+      crates:
+        description: Optional comma-separated crate names for a manual bump
+        type: string
 
 concurrency:
   group: crate-release
@@ -20,7 +29,7 @@ jobs:
     name: Publish approved crates
     if: >-
       vars.CRATE_RELEASE_ENABLED == 'true' &&
-      github.event_name == 'pull_request' &&
+      github.event_name == 'pull_request_target' &&
       github.event.pull_request.merged &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'vfp/agent/release-plz-')
@@ -34,6 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
+          # This job only runs after a same-repository release PR has merged.
           ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
@@ -65,13 +75,15 @@ jobs:
     if: >-
       !cancelled() &&
       vars.CRATE_RELEASE_ENABLED == 'true' &&
-      vars.RELEASE_APP_CLIENT_ID != '' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' ||
-       github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_dispatch' && inputs.bump == 'auto') ||
        needs.publish.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
@@ -82,11 +94,20 @@ jobs:
           toolchain: stable
       - name: Discover opted-in crates
         id: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           packages="$(python3 .github/scripts/release_packages.py)"
+          manual="$(gh pr list --base main --state open --limit 100 \
+            --json headRefName,isCrossRepository \
+            --jq 'any(.[]; (.isCrossRepository | not) and (.headRefName | startswith("vfp/agent/release-plz-manual-")))')"
+          if [[ "$manual" == true ]]; then
+            echo 'A manual release PR is open. Keep its requested versions.'
+            packages='[]'
+          fi
           echo "list=$packages" >> "$GITHUB_OUTPUT"
       - name: Create release bot token
-        if: steps.packages.outputs.list != '[]'
+        if: steps.packages.outputs.list != '[]' && vars.RELEASE_APP_CLIENT_ID != ''
         id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
@@ -101,4 +122,79 @@ jobs:
           command: release-pr
           registry: crates-io
         env:
-          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.app.outputs.token || github.token }}
+
+  manual-release-pr:
+    name: Replace release PR with a manual bump
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      (inputs.bump == 'minor' || inputs.bump == 'major')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Create release bot token
+        if: vars.RELEASE_APP_CLIENT_ID != ''
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token || github.token }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-semver-checks@0.52
+      - uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+        env:
+          BINSTALL_VERSION: 1.29.0
+      - name: Prepare and replace the release PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          BUMP: ${{ inputs.bump }}
+          CRATES: ${{ inputs.crates }}
+        run: |
+          cargo binstall release-plz@0.5.0 --strategies=crate-meta-data,compile --no-confirm
+          base="$(git rev-parse HEAD)"
+          existing="$(gh pr list --base main --state open --limit 100 \
+            --json headRefName,isCrossRepository,number \
+            --jq '.[] | select((.isCrossRepository | not) and (.headRefName | startswith("vfp/agent/release-plz-"))) | .number')"
+          branch="vfp/agent/release-plz-manual-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git switch -c "$branch"
+          python3 .github/scripts/bump_release.py "$BUMP" --crates="$CRATES"
+          git add -A
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Release // Prepare a $BUMP crate bump"
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [[ "$base" != "$latest" ]]; then
+            echo '::error::Main advanced while planning. Rerun to include the latest changes.'
+            exit 1
+          fi
+          git push origin "$branch"
+          pr="$(gh pr create --base main --head "$branch" \
+            --title "Release // Prepare a $BUMP crate bump" \
+            --body "Review the generated versions and changelogs before merging this manual $BUMP bump.")"
+          for number in $existing; do
+            state="$(gh pr view "$number" --json state --jq .state)"
+            if [[ "$state" == MERGED ]]; then
+              echo "::error::Release PR #$number merged during planning. Rerun against the new main."
+              exit 1
+            fi
+            if [[ "$state" == OPEN ]]; then
+              gh pr close "$number"
+            fi
+          done
+          echo "$pr" >> "$GITHUB_STEP_SUMMARY"
