@@ -1,0 +1,11 @@
+# Unreal runtime packages and sidecars
+*.uasset filter=lfs diff=lfs merge=lfs -text
+*.umap filter=lfs diff=lfs merge=lfs -text
+*.ubulk filter=lfs diff=lfs merge=lfs -text
+*.uexp filter=lfs diff=lfs merge=lfs -text
+
+# Binary source art for simulation projects
+sim/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+sim/**/*.blend filter=lfs diff=lfs merge=lfs -text
+sim/**/*.psd filter=lfs diff=lfs merge=lfs -text
+sim/**/*.exr filter=lfs diff=lfs merge=lfs -text

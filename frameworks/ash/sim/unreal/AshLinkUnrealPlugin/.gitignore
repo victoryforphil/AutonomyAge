@@ -1,0 +1,8 @@
+# Built by Scripts/provision_zenoh_c.sh
+/Source/ThirdParty/ZenohC/include/
+/Source/ThirdParty/ZenohC/lib/
+/Source/ThirdParty/ZenohC/LICENSE.zenoh-c
+/Source/ThirdParty/ZenohC/NOTICE.zenoh-c.md
+/Source/ThirdParty/ZenohC/provisioned.txt
+/Binaries/
+/Intermediate/
