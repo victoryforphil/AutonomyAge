@@ -16,8 +16,12 @@ and resaved assets.
 
 ## Build
 
-Install the folder as a plugin named `AshZenoh`, then build the pinned zenoh-c
-library once, before the first Unreal build. It is not committed.
+This folder is the only tracked copy of the plugin. For the demo, run
+`./cli.sh moon run ash:unreal-build` from the repository root. The
+[demo README](../AshLinkUnrealDemo/README.md) describes the setup script.
+
+In another project, install the folder as `Plugins/AshZenoh`, then build the
+pinned zenoh-c library once, before the first Unreal build. It is not committed.
 
 ```sh
 UE_ROOT=/path/to/Linux_Unreal_Engine_5.8 Scripts/provision_zenoh_c.sh

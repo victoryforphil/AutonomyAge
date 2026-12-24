@@ -8,6 +8,9 @@ __pycache__/
 .pytest_cache/
 .ash/
 
+# The plugin copy that sim/unreal/demo.py makes for the demo
+/sim/unreal/AshLinkUnrealDemo/Plugins/AshZenoh/
+
 # Unreal generated output
 /sim/unreal/**/Binaries/
 /sim/unreal/**/Intermediate/

@@ -15,7 +15,7 @@ public class ZenohC : ModuleRules
 		string Library = Path.Combine(ModuleDirectory, "lib", "Linux", "libzenohc.so");
 		if (!File.Exists(Library))
 		{
-			throw new BuildException("Missing {0}. Run Scripts/provision_zenoh_c.sh in the AshZenoh plugin directory first.", Library);
+			throw new BuildException("Missing {0}. Run sim/unreal/demo.py deploy, or the plugin's Scripts/provision_zenoh_c.sh, first.", Library);
 		}
 
 		PublicSystemIncludePaths.Add(Path.Combine(ModuleDirectory, "include"));

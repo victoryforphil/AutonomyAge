@@ -14,19 +14,18 @@ status: active
 | `AshLinkUnrealDemo/Plugins/AshZenohDiagnostics` | ImGui panels, excluded from Shipping |
 | `AshLinkUnrealDemo/Plugins/ImGui` | Vendored UnrealImGui, see its [provenance](../sim/unreal/AshLinkUnrealDemo/Plugins/ImGui/PROVENANCE.md) |
 
-Linux x86-64 is the only supported platform. Commands on this page run from `frameworks/ash/`, except `./cli.sh`, which is at the repository root. The demo needs the plugin supplied to it first. See the [demo README](../sim/unreal/AshLinkUnrealDemo/README.md).
+Linux x86-64 is the only supported platform. Commands on this page run from `frameworks/ash/`, except `./cli.sh`, which is at the repository root. The demo uses a generated copy of the plugin. Make and build it with the [setup script](../sim/unreal/AshLinkUnrealDemo/README.md).
 
 ## Build
 
-zenoh-c is not committed. Build the pinned 1.10.2 source once, before the first Unreal build. It needs `git`, `rustup`, network access, and the engine's Linux toolchain.
+zenoh-c is not committed. The setup script builds the pinned 1.10.2 source in the demo's plugin copy, then builds the editor target. It needs `git`, `rustup`, network access, and the engine's Linux toolchain.
 
 ```sh
-UE_ROOT=/mnt/data/engines/Linux_Unreal_Engine_5.8.4
-sim/unreal/AshLinkUnrealPlugin/Scripts/provision_zenoh_c.sh
-"$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" AshSimEditor Linux Development -project="$PWD/sim/unreal/AshLinkUnrealDemo/AshSim.uproject"
+export UE_ROOT=/mnt/data/engines/Linux_Unreal_Engine_5.8.4
+../../cli.sh moon run ash:unreal-build
 ```
 
-The upstream release binary needs glibc 2.34, while UE 5.8 targets glibc 2.28. The script therefore compiles commit `363554eef1a52b1c59a37fc2c8aa87ec1aa8e52e` with Rust 1.97.1 and the engine's sysroot, with the TCP and UDP transports only. It writes headers, the library, its license, and `provisioned.txt` with the library checksum to `Source/ThirdParty/ZenohC/` in the plugin. Rerunning it reproduces the inputs; the library's bytes can differ between machines because build paths are embedded.
+The upstream release binary needs glibc 2.34, while UE 5.8 targets glibc 2.28. The script therefore compiles commit `363554eef1a52b1c59a37fc2c8aa87ec1aa8e52e` with Rust 1.97.1 and the engine's sysroot, with the TCP and UDP transports only. It writes headers, the library, its license, and `provisioned.txt` with the library checksum to `Source/ThirdParty/ZenohC/` in the deployed plugin copy. Rerunning it reproduces the inputs; the library's bytes can differ between machines because build paths are embedded.
 
 ## Demo
 
@@ -52,7 +51,7 @@ proto run uv -- run --no-sync python labs/ashsim-zenoh/verify.py       # pass/fa
 
 Without QuadLink, let the script be the listener: add `--connect "" --listen tcp/127.0.0.1:7447`, and `--synthetic` for `verify.py`.
 
-The demo assets are generated. After changing the generator, rebuild and run `UnrealEditor-Cmd sim/unreal/AshLinkUnrealDemo/AshSim.uproject -run=AshZenohDemo -unattended -nullrhi`, with absolute paths. This overwrites both assets, including hand edits.
+The demo assets are generated. After changing the generator, rebuild and run `UnrealEditor-Cmd sim/unreal/AshLinkUnrealDemo/AshSim.uproject -run=AshZenohDemo -unattended -nullrhi`, with absolute paths. This overwrites both assets, including hand edits. The commandlet writes into the demo's plugin copy, so copy `Content/Demo/` back to `sim/unreal/AshLinkUnrealPlugin/` before the next deploy.
 
 ## Blueprint API
 
@@ -114,9 +113,7 @@ ImGui's default font has no CJK or emoji glyphs, so such text shows as `?`. The 
 ## Package
 
 ```sh
-"$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/sim/unreal/AshLinkUnrealDemo/AshSim.uproject" \
-  -platform=Linux -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory=/path/outside/the/repo \
-  -map=/AshZenoh/Demo/L_AshZenohDemo
+../../cli.sh moon run ash:unreal-package   # into sim/unreal/AshLinkUnrealDemo/Saved/Package/
 ```
 
 Pass the map when starting a Development package, `AshSim.sh /AshZenoh/Demo/L_AshZenohDemo`: Shipping ignores a map on the command line and uses `GameDefaultMap`, which names the demo level. The demo level is cooked only when listed in `-map`.

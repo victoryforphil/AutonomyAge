@@ -45,7 +45,14 @@ proto run uv -- run --no-sync node-quadlink --duration 10
 ../../cli.sh sitl down
 ```
 
-## Unreal assets
+## Unreal
 
-Unreal packages and source art are stored with Git LFS, as set in
-`.gitattributes`. Run `git lfs pull` after cloning.
+```sh
+./cli.sh moon run ash:unreal-build      # from the repository root
+./cli.sh moon run ash:unreal-package
+./cli.sh moon run ash:unreal-test       # tests for the setup script
+```
+
+The [demo README](sim/unreal/AshLinkUnrealDemo/README.md) covers requirements
+and how the plugin copy works. Unreal packages and source art are stored with
+Git LFS, as set in `.gitattributes`. The setup script fetches them if needed.
