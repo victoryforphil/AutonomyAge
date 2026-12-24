@@ -1,8 +1,9 @@
 [package]
 name = "vs-logging"
-version = "0.0.1"
+version = "0.1.0"
 edition = "2021"
-publish = false
+publish = ["crates-io"]
+license = "Apache-2.0"
 description = "Process-wide tracing setup with console output and buffered file logs"
 repository = "https://github.com/victoryforphil/AutonomyAge"
 readme = "README.md"
@@ -17,7 +18,7 @@ tracing = "0.1.44"
 tracing-appender = "0.2.3"
 tracing-log = { version = "0.2.0", optional = true }
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["ansi", "env-filter", "fmt"] }
-vs-dir = { path = "../vs-dir", version = "0.0.1" }
+vs-dir = { path = "../vs-dir", version = "0.1.0" }
 
 [dev-dependencies]
 log = "0.4.34"
