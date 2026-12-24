@@ -40,7 +40,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           FULL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
-          IS_RELEASE_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release-plz-') }}
+          IS_RELEASE_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'vfp/agent/release-plz-') }}
         run: |
           options=()
           release='[]'
@@ -126,7 +126,7 @@ jobs:
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      startsWith(github.head_ref, 'release-plz-') &&
+      startsWith(github.head_ref, 'vfp/agent/release-plz-') &&
       needs.crates.outputs.release-matrix != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15

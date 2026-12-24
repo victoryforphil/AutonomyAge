@@ -1,8 +1,7 @@
 # Reviewer — Greptile-style review bot
 
-This repo ships an automated **reviewer** agent that mimics Greptile: it reviews every
-PR diff, returns structured findings, and a GitHub Action renders them as a single
-updating PR comment (plus inline threads).
+This directory contains the reviewer configuration and notes for the former Pi
+review workflow. Review and fix runs through GitHub Actions are retired.
 
 ## Where things live
 
@@ -12,9 +11,8 @@ updating PR comment (plus inline threads).
 | [`SKILL.md`](SKILL.md) | **The reviewer agent.** Its identity, operating rules, tools, and the **output JSON schema**. This is the reviewer's "skills and info". |
 | [`skills/`](skills/) | Optional extra reviewer lenses (one markdown skill per focus, e.g. `rust.md`, `ci.md`). The reviewer loads the ones it needs. |
 | [`../../.github/scripts/review_bot.py`](../../.github/scripts/review_bot.py) | The trusted orchestration: builds the prompt, runs pi, validates the response, and posts comments. |
-| `../../.github/workflows/review-pi.yaml` | The trusted-base GitHub Actions wiring. |
 
-## How a review run works
+## How the review workflow ran
 
 1. A `pull_request_target` event fires (`opened` / `synchronize` / `reopened`).
 2. The workflow checks out the trusted PR base revision, fetches the PR head only for

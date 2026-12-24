@@ -5,9 +5,9 @@ key: review-bot-pi
 branch: vfp/agent/feature/review-bot-pi
 pr: https://github.com/victoryforphil/AutonomyAge/pull/45
 desc: Build a Greptile-like PR review GitHub Action powered by pi + OpenRouter + DeepSeek V4 Flash.
-status: active
-update: Pi hardening complete — required PR checks pass; ready to merge.
-last_updated: 2026-09-02
+status: deprecated
+update: The automatic Pi review and fix workflows were retired.
+last_updated: 2026-12-23
 ---
 
 ## Context
@@ -26,7 +26,7 @@ Reviewer configuration lives in `.agents/reviewer/` and rules in `REVIEW.md`.
 ## State
 - Pi runs headlessly with `--mode json`, `--thinking off`, `--no-session`, and an
   enforced read-only tool allowlist.
-- The review and fix workflows run trusted base-revision scripts/configuration and
+- The former review and fix workflows ran trusted base-revision scripts/configuration and
   fetch the PR head only to generate a diff.
 - Parser tests cover valid JSON plus required-schema and malformed-finding rejection.
 - Required GitHub checks pass: crates, coverage, and all three build-test jobs.

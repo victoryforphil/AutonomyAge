@@ -53,13 +53,11 @@ Use the release PR option. Tags are created by the publish job and use the
 
 ## CI cost controls
 
-- Draft PRs defer Rust and automated review jobs until ready. Documentation
+- Draft PRs defer Rust jobs until ready. Documentation
   outside a crate can merge without a Rust build. Ordinary merges do not
   duplicate the PR's Rust test run.
 - Use `ci:full` for workspace-wide Rust tests or run the **Rust** workflow
   from Actions. Use `ci:coverage` to generate an optional coverage artifact.
-  Use `ci:skip-review` before marking a draft ready when the review bot is
-  unnecessary.
 - Release feature tests and packaging checks remain part of **Rust checks**
   on release PRs.
 
@@ -89,7 +87,7 @@ Use the release PR option. Tags are created by the publish job and use the
    Remove and revoke the bootstrap token. Later publish jobs use OIDC.
 
 To bootstrap before the GitHub App is installed, run `release-plz update
---registry crates-io` on a fresh `release-plz-` branch based on `main`.
+  --registry crates-io` on a fresh `vfp/agent/release-plz-` branch based on `main`.
 Open the PR from that branch in this repository and review it normally.
 The publishing job accepts a merged release PR while automatic PR updates
 wait for `RELEASE_APP_CLIENT_ID`.
