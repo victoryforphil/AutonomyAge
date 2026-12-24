@@ -1,0 +1,28 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "Ash Zenoh Diagnostics",
+	"Description": "Dear ImGui panels for AshZenoh traffic and session state. Excluded from Shipping.",
+	"Category": "Ash",
+	"CreatedBy": "Ash",
+	"CanContainContent": false,
+	"Modules": [
+		{
+			"Name": "AshZenohDiagnostics",
+			"Type": "DeveloperTool",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [ "Linux" ]
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "AshZenoh",
+			"Enabled": true
+		},
+		{
+			"Name": "ImGui",
+			"Enabled": true
+		}
+	]
+}

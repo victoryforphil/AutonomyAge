@@ -1,0 +1,16 @@
+[project]
+name = "zenoh-hello"
+version = "0.1.0"
+description = "A Python hello-world example for Zenoh."
+requires-python = ">=3.11"
+dependencies = ["ash-packet", "eclipse-zenoh>=1,<2"]
+
+[project.scripts]
+zenoh-hello = "zenoh_hello:main"
+
+[tool.uv.sources]
+ash-packet = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"

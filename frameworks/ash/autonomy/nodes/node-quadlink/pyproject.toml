@@ -1,0 +1,26 @@
+[project]
+name = "node-quadlink"
+version = "0.1.0"
+description = "Ash node for QuadLink integration."
+requires-python = ">=3.11"
+dependencies = [
+    "ash-config",
+    "ash-dir",
+    "ash-logging",
+    "ash-packet",
+    "eclipse-zenoh>=1,<2",
+    "mavsdk==3.10.2",
+]
+
+[project.scripts]
+node-quadlink = "node_quadlink.cli:main"
+
+[tool.uv.sources]
+ash-config = { workspace = true }
+ash-dir = { workspace = true }
+ash-logging = { workspace = true }
+ash-packet = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"

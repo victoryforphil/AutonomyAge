@@ -1,6 +1,16 @@
 taskOptions:
   cache: false
 
+fileGroups:
+  python:
+    - .prototools
+    - pyproject.toml
+    - uv.lock
+    - autonomy/**/pyproject.toml
+    - autonomy/**/src/**/*.py
+    - labs/**/pyproject.toml
+    - labs/**/src/**/*.py
+
 tasks:
   check:
     command: [proto, run, rust, --, check, --locked, -p, ash-framework, -p, ash-node, -p, ash-message]
@@ -8,3 +18,56 @@ tasks:
     command: [proto, run, rust, --, build, --locked, -p, ash-framework, -p, ash-node, -p, ash-message]
   test:
     command: [proto, run, rust, --, test, --locked, -p, ash-framework, -p, ash-node, -p, ash-message]
+
+  uv-tools:
+    command: [proto, install, --config-mode, local, --yes]
+    options:
+      runInCI: false
+  uv-sync:
+    script: 'proto run uv -- sync --locked --all-packages --python "$(proto bin python)"'
+    deps: [uv-tools]
+    inputs: ['@globs(python)']
+    options:
+      runInCI: false
+  uv-check:
+    command:
+      - proto
+      - run
+      - uv
+      - --
+      - run
+      - --no-sync
+      - python
+      - -c
+      - import ash_config, ash_core_link, ash_dir, ash_logging, ash_packet, node_quadlink, zenoh_hello
+    deps: [uv-sync]
+    inputs: ['@globs(python)']
+    options:
+      runInCI: false
+  uv-build:
+    script: 'proto run uv -- build --all-packages --out-dir dist --python "$(proto bin python)"'
+    deps: [uv-tools]
+    inputs: ['@globs(python)']
+    outputs: [dist]
+    options:
+      runInCI: false
+
+  unreal-deploy:
+    command: [python3, sim/unreal/demo.py, deploy]
+    options:
+      runInCI: false
+      outputStyle: stream
+  unreal-build:
+    command: [python3, sim/unreal/demo.py, build]
+    options:
+      runInCI: false
+      outputStyle: stream
+  unreal-package:
+    command: [python3, sim/unreal/demo.py, package]
+    options:
+      runInCI: false
+      outputStyle: stream
+  unreal-test:
+    command: [python3, -m, unittest, discover, --start-directory, sim/unreal, --pattern, 'test_*.py']
+    options:
+      runInCI: false

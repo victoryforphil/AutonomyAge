@@ -1,0 +1,10 @@
+[project]
+name = "ash-config"
+version = "0.1.0"
+description = "Layer YAML, environment, and CLI configuration."
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6,<7"]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
