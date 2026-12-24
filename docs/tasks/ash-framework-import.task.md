@@ -6,7 +6,7 @@ branch: codex/ash-framework-import
 pr: none yet, pushes are held
 desc: Import Ash's Python runtime, Zenoh labs, and UE 5.8 plugin and demo into frameworks/ash.
 status: active
-update: Imported and verified in local commits; waiting on the plugin consumption decision before push
+update: Finished and verified in local commits; push and source cleanup are held for coordination
 last_updated: 2026-12-23
 ---
 
@@ -42,6 +42,8 @@ last_updated: 2026-12-23
 - The uv workspace root is `frameworks/ash`, so `uv.lock` is unchanged.
 - Python `3.12.13` and uv `0.13.8` are pinned in `frameworks/ash/.prototools`. `./cli.sh setup` does not install them; `ash:uv-tools` does.
 - Unreal packages use Git LFS through `frameworks/ash/.gitattributes`.
+- The demo uses a generated copy of the plugin in its ignored `Plugins/AshZenoh`, chosen by the user. `sim/unreal/demo.py` makes it, so only `AshLinkUnrealPlugin` is tracked.
+- The script records what it copied and stops if a file in the copy was changed there, because the editor saves `/AshZenoh` assets into the copy. `--force` discards those changes.
 
 ## State
 
@@ -63,9 +65,42 @@ The SITL run used `docker compose -p ash-import-check -f tools/ardupilot-sitl/co
 
 The first `ash:uv-check` run stopped while proto fetched Moon's plugin from `ghcr.io` (`Not authorized`). Later runs passed.
 
-### Unreal
+### Setup script, from a fresh clone
 
-UE 5.8.4 on Linux, on copies staged outside the repository. Builds used `-NoDumpSyms -NoStripSymbols`.
+Clones of this branch made with `GIT_LFS_SKIP_SMUDGE=1`, outside the worktree. UE 5.8.4. A first clone at `d86136f` deployed twice with an empty zenoh-c cache, which built zenoh-c from scratch. A second clone at `b76f727` ran every check below and reused that cache.
+
+```sh
+export UE_ROOT=/mnt/data/engines/Linux_Unreal_Engine_5.8.4
+export ASH_UBT_ARGS="-NoDumpSyms -NoStripSymbols"   # needed in this agent session only
+./cli.sh moon run ash:unreal-deploy     # twice
+./cli.sh moon run ash:unreal-build      # twice
+./cli.sh moon run ash:unreal-package
+./cli.sh moon run ash:unreal-test
+```
+
+| Check | Result |
+| --- | --- |
+| First deploy | 13 LFS pointers fetched, 28 plugin files copied, zenoh-c provisioned (same SHA-256 as below in both clones) |
+| Second deploy | No file changed in content, size, or time |
+| Editor target build, then repeat | Succeeded; the repeat took 2 s |
+| Development package | Succeeded; `libzenohc.so` is in `AshSim/Binaries/Linux/` |
+| `AshZenoh.Runtime`, `PIE.Lifecycle` with live data, rendered `PIE.Overlay` | 4 of 4, 1 of 1, 1 of 1 passed |
+| Editor `-game`, `verify.py --reconnects 3`, live SITL and QuadLink | 17 of 17 passed |
+| Packaged game run from a copy of the package, same checks | 17 of 17 passed |
+| Canonical file added, changed, removed, then rebuild | Each followed into the copy; a planted `#error` failed the build and reverting fixed it |
+| File added inside the copy | Deploy refused and kept it; `--force` removed it |
+| `ImGui` and `AshZenohDiagnostics` | 91 files identical before and after |
+| `ash:unreal-test` | 2 sync scenarios passed |
+
+`ASH_UBT_ARGS` is set because this agent session puts an `rm` guard on `PATH` that hangs UE's link scripts. The build without it was not run.
+
+The commit after `b76f727` changes only two log messages and this note; `ash:unreal-test` and a deploy passed after it.
+
+The LFS fetch came from the local repository. A clone from GitHub can only fetch these files after the LFS objects are pushed.
+
+### Earlier layout checks
+
+These ran before the choice of a generated copy, on copies staged outside the repository, with `-NoDumpSyms -NoStripSymbols`.
 
 | Check | Result |
 | --- | --- |
@@ -83,18 +118,18 @@ The `-game`, PIE, and Blueprint checks used the `AdditionalPluginDirectories: ["
 
 ### Packaging limitations
 
-- The demo has no `AshZenoh` plugin as checked out, so it does not open yet. [Options and results](../../frameworks/ash/sim/unreal/AshLinkUnrealDemo/README.md)
-- zenoh-c must be built in the plugin before the first Unreal build.
+- The demo needs one run of `demo.py` before it opens. [Setup](../../frameworks/ash/sim/unreal/AshLinkUnrealDemo/README.md)
+- A link at `Plugins/AshZenoh` fails to build with Unreal Build Accelerator, and `AdditionalPluginDirectories: [".."]` packages a game that does not start. The generated copy avoids both.
 - `RunUAT BuildPlugin` was not run. It cannot take the link flags this session needed, so the host-project build stood in for it.
 - Not run here: Shipping package, a visible window, a glibc 2.28 machine, any platform other than Linux x86-64.
 
 ## Human help
 
-- Choose how the demo consumes the plugin. Recommended: move the plugin files down to `AshLinkUnrealPlugin/AshZenoh/` and set `"AdditionalPluginDirectories": ["../AshLinkUnrealPlugin"]`. It needs no link, copy, or script. The mechanism passed with a folder holding only the plugin; this exact path was not run.
+- None for the import. Push and source cleanup wait for coordination.
 
 ## Todos
 
-- [ ] Apply the consumption choice and rerun the demo build and package.
+- [x] Deploy a generated copy of the plugin into the demo and verify it from a fresh clone.
 - [ ] At push time, upload the LFS objects. This clone has no LFS hooks, so run `git lfs push origin codex/ash-framework-import` before `git push`.
 - [ ] Source cleanup in `ash`, after coordination.
 

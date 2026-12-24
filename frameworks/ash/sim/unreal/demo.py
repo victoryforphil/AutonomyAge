@@ -201,7 +201,7 @@ def provision(plugin: Path, unreal: Path) -> None:
         and digest(library) in record.read_text()
         and (plugin / ZENOHC / "include" / "zenoh.h").is_file()
     ):
-        print("zenoh-c is up to date")
+        print("zenoh-c is up to date", flush=True)
         return
     stamp.unlink(missing_ok=True)
     print("Provisioning zenoh-c...", flush=True)
@@ -276,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         unreal = engine()
         hydrate()
         copied, removed = sync(PLUGIN, DEPLOYED, force=args.force)
-        print(f"AshZenoh copy: {copied} files copied, {removed} removed")
+        print(f"AshZenoh copy: {copied} copied, {removed} removed", flush=True)
         provision(DEPLOYED, unreal)
         if args.command != "deploy":
             ubt_args = shlex.split(os.environ.get("ASH_UBT_ARGS", ""))
