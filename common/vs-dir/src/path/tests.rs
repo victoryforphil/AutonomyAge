@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::{DirConfig, DirLocator};
+use crate::{DirConfig, DirLocator, DirSource};
 
 static ENV_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 static NEXT: LazyLock<Mutex<u64>> = LazyLock::new(|| Mutex::new(0));
@@ -61,17 +61,21 @@ fn resolution_order_scenario() {
 
     fs::create_dir(cwd.join(".lil")).unwrap();
     assert_eq!(locator.app_dir().unwrap(), cwd.join(".lil"));
+    assert_eq!(locator.resolve().unwrap().source, DirSource::CurrentDir);
 
     fs::remove_dir(cwd.join(".lil")).unwrap();
     fs::create_dir(repository.join(".lil")).unwrap();
     assert_eq!(locator.app_dir().unwrap(), repository.join(".lil"));
+    assert_eq!(locator.resolve().unwrap().source, DirSource::GitRoot);
 
     fs::remove_dir(repository.join(".lil")).unwrap();
     fs::create_dir(crate_root.join(".lil")).unwrap();
     assert_eq!(locator.app_dir().unwrap(), crate_root.join(".lil"));
+    assert_eq!(locator.resolve().unwrap().source, DirSource::CargoRoot);
 
     fs::remove_dir(crate_root.join(".lil")).unwrap();
     assert_eq!(locator.app_dir().unwrap(), home.join(".lil"));
+    assert_eq!(locator.resolve().unwrap().source, DirSource::Home);
 
     restore_env("HOME", previous_home);
     fs::remove_dir_all(home).unwrap();
@@ -98,6 +102,16 @@ fn environment_override_scenario() {
         DirLocator::new(DirConfig::new(".lil").with_env(variable), &override_base).unwrap();
     let target = override_base.join("new-base/.lil");
     assert_eq!(relative.app_dir_path().unwrap(), target);
+    assert_eq!(relative.resolve().unwrap().source, DirSource::Environment);
+    let exact = relative
+        .clone()
+        .with_exact_path(Path::new("specific-location"));
+    let resolved = exact.resolve().unwrap();
+    assert_eq!(resolved.source, DirSource::ExactOverride);
+    assert_eq!(resolved.path, override_base.join("specific-location"));
+    assert!(!resolved.path.exists());
+    assert_eq!(exact.app_dir().unwrap(), resolved.path);
+
     assert!(!target.exists());
     assert_eq!(relative.app_dir().unwrap(), target);
     assert!(target.is_dir());
