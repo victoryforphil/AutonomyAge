@@ -12,7 +12,7 @@ last_updated: 2026-12-22
 
 ## Context
 
-- Port the full `zmq-insight` app (React UI, Rust bridge, and Tauri shell) into `tools/broker-insight`, with Zenoh in place of ZeroMQ.
+- Port the full `zmq-insight` app (React UI, Rust bridge, and Tauri shell) into `frameworks/victory-suite/tools/broker-insight`, with Zenoh in place of ZeroMQ.
 
 ## Todos
 
@@ -35,5 +35,5 @@ last_updated: 2026-12-22
 
 ## Links
 
-- [Tool usage](../../tools/broker-insight/README.md)
+- [Tool usage](../../frameworks/victory-suite/tools/broker-insight/README.md)
 - [Upstream app](https://github.com/victoryforphil/zmq-insight/tree/dd49b53e998536832111ab0e625d5793302324d7)

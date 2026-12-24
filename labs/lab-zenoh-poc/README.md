@@ -5,10 +5,11 @@ discovers peers on the local network using UDP multicast and exchanges broker
 messages over TCP. The receiver decodes and prints the sender's MessagePack
 `TcpBrokerMessage::Outputs` batch.
 
-Build from the workspace root.
+Build from the lab directory. The lab uses its own Cargo workspace and lockfile.
 
 ```sh
-cargo build -p lab-zenoh-poc --locked
+cd labs/lab-zenoh-poc
+cargo build --locked
 ```
 
 Run the receiver, then run the sender in a second terminal within 30 seconds.
@@ -38,6 +39,8 @@ change the deadline.
 cargo run -p lab-zenoh-poc --locked -- send --help
 cargo run -p lab-zenoh-poc --locked -- recv --help
 ```
+
+From the repository root, use `./cli.sh moon run zenoh-lab:test` for its checks.
 
 The lab uses `vs-logging` for console and file logs. Set
 `RUST_LOG=lab_zenoh_poc=debug` to see session and subscription details, or set

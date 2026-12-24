@@ -1,0 +1,24 @@
+services:
+  insight:
+    build:
+      context: ../../../..
+      dockerfile: frameworks/victory-suite/tools/broker-insight/Dockerfile
+      target: app
+    ports:
+      - "127.0.0.1:${INSIGHT_PORT:-3030}:3030"
+    environment:
+      INSIGHT_ENDPOINT: tcp/broker:7447
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  broker:
+    build: &demo
+      context: ../../../..
+      dockerfile: frameworks/victory-suite/tools/broker-insight/Dockerfile
+      target: demo
+    command: ["broker_zenoh_server", "--endpoint", "tcp/0.0.0.0:7447"]
+
+  node:
+    build: *demo
+    command: ["broker_zenoh_client", "--endpoint", "tcp/broker:7447"]
+    depends_on: [broker]

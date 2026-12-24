@@ -1,0 +1,9 @@
+[package]
+name = "ash-framework"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ash-message.workspace = true
+ash-node.workspace = true

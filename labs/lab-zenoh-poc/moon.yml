@@ -1,0 +1,10 @@
+taskOptions:
+  cache: false
+
+tasks:
+  check:
+    command: [proto, run, rust, --, check, --locked, --workspace]
+  build:
+    command: [proto, run, rust, --, build, --locked, --workspace]
+  test:
+    command: [proto, run, rust, --, test, --locked, --workspace]

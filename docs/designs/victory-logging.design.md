@@ -17,7 +17,7 @@ use the `log` facade.
 
 - Console: a padded level badge, innermost span (or shortened event target),
   and a message with named fields. Errors present the message, fields, and any
-  `hint` or `guidance` in a panel. The [formatter module](../../libs/vs-logging/src/pretty.rs)
+  `hint` or `guidance` in a panel. The [formatter module](../../common/vs-logging/src/pretty.rs)
   shows both layouts. Only badges are colored, and only on a terminal without
   `NO_COLOR`. Set `LogArgs::stdout_enabled` to `false` for TUIs.
 - File: timestamps and diagnostic metadata without ANSI. By default, files are

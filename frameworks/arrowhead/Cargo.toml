@@ -1,0 +1,10 @@
+[package]
+name = "arrowhead-framework"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license-file = "LICENSE"
+
+[dependencies]
+arrowhead-message.workspace = true
+arrowhead-node.workspace = true

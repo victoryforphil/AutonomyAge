@@ -1,0 +1,10 @@
+taskOptions:
+  cache: false
+
+tasks:
+  check:
+    command: [proto, run, rust, --, check, --locked, -p, arrowhead-framework, -p, arrowhead-node, -p, arrowhead-message]
+  build:
+    command: [proto, run, rust, --, build, --locked, -p, arrowhead-framework, -p, arrowhead-node, -p, arrowhead-message]
+  test:
+    command: [proto, run, rust, --, test, --locked, -p, arrowhead-framework, -p, arrowhead-node, -p, arrowhead-message]

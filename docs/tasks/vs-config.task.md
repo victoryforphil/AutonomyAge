@@ -27,4 +27,4 @@ in GDAC.
 ## Links
 
 - [GDAC design](../designs/gdac.design.md)
-- [GDAC Protobuf prototype](../../libs/gdac/docs/proto-config-experiment.md)
+- [GDAC Protobuf prototype](../../common/gdac/docs/proto-config-experiment.md)

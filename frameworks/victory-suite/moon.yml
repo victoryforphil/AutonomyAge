@@ -1,0 +1,10 @@
+taskOptions:
+  cache: false
+
+tasks:
+  check:
+    command: [proto, run, rust, --, check, --locked, -p, vs-broker, -p, vs-data-store, -p, broker-insight]
+  build:
+    command: [proto, run, rust, --, build, --locked, -p, vs-broker, -p, vs-data-store, -p, broker-insight]
+  test:
+    command: [proto, run, rust, --, test, --locked, -p, vs-broker, -p, vs-data-store, -p, broker-insight]

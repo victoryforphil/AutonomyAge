@@ -25,9 +25,11 @@ jobs:
       (github.event.action != 'labeled' && github.event.action != 'unlabeled' ||
        github.event.label.name == 'ci:full' || github.event.label.name == 'ci:coverage')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       packages: ${{ steps.packages.outputs.workspace }}
       release-matrix: ${{ steps.packages.outputs.release }}
+      zenoh-lab: ${{ steps.packages.outputs.zenoh-lab }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,31 +40,40 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           FULL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
-          IS_RELEASE_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release-plz-') }}
+          IS_RELEASE_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'vfp/agent/release-plz-') }}
         run: |
           options=()
           release='[]'
+          zenoh_lab=false
           if [[ -n "$BASE_SHA" ]]; then
             options+=(--changed-since "$BASE_SHA")
             if [[ "$IS_RELEASE_PR" == true ]]; then
               options+=(--release-pr)
             fi
             release="$(python3 .github/scripts/release_packages.py "${options[@]}")"
+            if ! git diff --quiet "$BASE_SHA" HEAD -- labs/lab-zenoh-poc; then
+              zenoh_lab=true
+            fi
           fi
           if [[ "$FULL" == true ]]; then
             options=()
           fi
+          if [[ "$FULL" == true || -z "$BASE_SHA" ]]; then
+            zenoh_lab=true
+          fi
           workspace="$(python3 .github/scripts/release_packages.py --workspace "${options[@]}")"
           echo "workspace=$workspace" >> "$GITHUB_OUTPUT"
           echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "zenoh-lab=$zenoh_lab" >> "$GITHUB_OUTPUT"
       - name: Test CI scripts
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
   tests:
     name: Test changed crates
     needs: crates
-    if: needs.crates.outputs.packages != '[]'
+    if: needs.crates.outputs.packages != '[]' || needs.crates.outputs.zenoh-lab == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -70,6 +81,7 @@ jobs:
         with:
           key: rust-ci
       - name: Run tests and doctests
+        if: needs.crates.outputs.packages != '[]'
         env:
           PACKAGES: ${{ needs.crates.outputs.packages }}
         run: |
@@ -81,12 +93,18 @@ jobs:
             fi
           done < <(jq -r '.[]' <<< "$PACKAGES")
           cargo test --locked "${args[@]}"
+      - name: Test the independent Zenoh lab
+        if: needs.crates.outputs.zenoh-lab == 'true'
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: cargo test --locked --manifest-path labs/lab-zenoh-poc/Cargo.toml
 
   release-features:
     name: Release features (${{ matrix.package }})
     needs: crates
     if: needs.crates.outputs.release-matrix != '[]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -108,9 +126,10 @@ jobs:
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      startsWith(github.head_ref, 'release-plz-') &&
+      startsWith(github.head_ref, 'vfp/agent/release-plz-') &&
       needs.crates.outputs.release-matrix != '[]'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -137,6 +156,7 @@ jobs:
 
   coverage:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: crates
     if: contains(github.event.pull_request.labels.*.name, 'ci:coverage')
     continue-on-error: true
