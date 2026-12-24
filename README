@@ -11,7 +11,7 @@ Reusable Rust components and experimental frameworks for autonomy tooling.
 | [Labs](labs/) | Independently runnable experiments. |
 | [Tools](tools/) | Repository tooling, including ArduPilot SITL. |
 
-## Building
+## Build and test
 
 ```sh
 ./cli.sh setup
@@ -20,6 +20,18 @@ Reusable Rust components and experimental frameworks for autonomy tooling.
 ```
 
 `./cli.sh proto sync` refreshes the pinned toolchain.
+
+The root Cargo workspace contains the shared Rust crates and the maintained
+frameworks. Use a focused Moon task when working in one part of the repository.
+
+| Project | Command |
+| --- | --- |
+| Victory Suite | `./cli.sh moon run victory-suite:check` |
+| Ash | `./cli.sh moon run ash:test` |
+| Arrowhead | `./cli.sh moon run arrowhead:test` |
+| Zenoh lab | `./cli.sh moon run zenoh-lab:test` |
+
+The Zenoh lab owns its Cargo workspace and lockfile.
 
 ## ArduPilot SITL
 
@@ -33,12 +45,12 @@ port with `AUTONOMYAGE_SITL_PORT`, the starting location with
 `AUTONOMYAGE_SITL_HOME` (latitude, longitude, altitude, heading), or the
 simulation speed with `AUTONOMYAGE_SITL_SPEEDUP`.
 
-## Version bumps / dependency updates
+## CI and releases
 
-Opted-in Rust crates ship through one release PR. See the
-[crate release guide](docs/designs/crate-release.design.md) for versioning,
-enrollment, and publishing.
+Rust CI tests affected crates after a PR is ready. Add `ci:full` for the full
+workspace suite or `ci:coverage` for an optional coverage artifact.
 
-External dependency version bumps are applied crate-by-crate. Changes stay
-minimal (version string only where possible) and any behavioural risk is called
-out in code comments plus `OPEN_RISKS.md`.
+Crates opt in with `publish = ["crates-io"]`. The release PR batches version
+updates and changelogs. Merging it publishes the approved versions in dependency
+order and creates GitHub releases. Framework starters and labs are workspace
+projects. [Publishing setup and release readiness](docs/designs/crate-release.design.md)
