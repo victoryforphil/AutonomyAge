@@ -93,8 +93,9 @@ Merging the replacement is the publish approval.
    can update it in place.
 3. Require the **Rust checks** status and an up-to-date branch before merging
    into `main`. Create a GitHub environment named `crates-io` for the
-   publishing job and restrict it to `main`. The job runs from the trusted
-   base branch and checks out the approved merge commit.
+   publishing job and restrict it to `main`. The job runs on the push to `main`
+   that merges a release PR. GitHub blocks `pull_request_target` on public
+   repositories unless an Actions policy allows it.
 4. Add an expiring crates.io API token to that environment as
    `CARGO_BOOTSTRAP_TOKEN`. Scope it to the first batch and `publish-new`.
    Include `publish-update` if the same batch also updates existing crates.
@@ -131,8 +132,8 @@ before merging the next release PR.
 
 The first batch is `vs-dir` and `vs-logging` at `0.0.1` under Apache-2.0.
 Prepare GDAC and its derive crate together after their license is resolved.
-Release `vs-wtf` once its public time
-semantics are defined and tested. Follow with datastore, then broker, as their
+`vs-wtf` follows the first batch.
+Follow with datastore, then broker, as their
 dependencies and behavior become ready. All eight library names returned 404
 from crates.io during the audit. The first batch's lockfile update replaced the
 yanked Serde and pin-project-lite versions found during package verification.
@@ -141,7 +142,7 @@ yanked Serde and pin-project-lite versions found during package verification.
 | --- | --- |
 | `vs-dir` | Enrolled. Apache-2.0 metadata, single dot-prefixed directory validation, and standalone usage are in place. [Config](../../common/vs-dir/src/config.rs) · [README](../../common/vs-dir/README.md) |
 | `vs-logging` | Enrolled. Apache-2.0 metadata, a versioned `vs-dir` dependency, and the logging quickstart are in place. [Manifest](../../common/vs-logging/Cargo.toml) · [README](../../common/vs-logging/README.md) |
-| `vs-wtf` | Add release metadata for the checked-in Apache-2.0 license. Make equality and ordering agree with normalized nanoseconds, define overflow and reversed-span behavior, and preserve nanosecond arithmetic at modern epochs. Update the README and test constructor, serde, and arithmetic boundaries. [Timecode](../../common/vs-wtf/src/timecode.rs) · [Timespan](../../common/vs-wtf/src/timespan.rs) |
+| `vs-wtf` | Enrolled. Apache-2.0 metadata, exact nanosecond arithmetic with defined overflow and reversed spans, and the time and transform quickstarts are in place. [Time](../../common/vs-wtf/src/timecode.rs) · [README](../../common/vs-wtf/README.md) |
 | `gdac`, `gdac-derive` | Resolve MIT manifest metadata versus the bundled GPLv3 text. Version the optional `vs-dir` dependency. Correct the registry quickstart, the exact `conf` pin, and struct-level validation instructions. Discovery should handle a non-file candidate without hiding a valid lower-priority file. [GDAC manifest](../../common/gdac/Cargo.toml) · [README](../../common/gdac/README.md) · [Discovery](../../common/gdac/src/config/mod.rs) |
 | `gdac-build` | Keep the Protobuf adapter private during the first wave. For a later release, settle license and public metadata and add a standalone build-script example with the supported Proto2 subset. [Manifest](../../common/gdac/gdac-build/Cargo.toml) · [Proto2 experiment](../../common/gdac/docs/proto-config-experiment.md) |
 | `vs-data-store` | Version the sibling dependencies and reconcile metadata with the GPLv3 file. Fix duplicate raw batch callbacks, callbacks for deduplicated writes, retention at max age and row limits, and stale or missing typed `Option` values. Add a typed read/write example with listener and retention semantics. Verify which dependencies are used before trimming the demo and heavy unused dependencies. [Store](../../frameworks/victory-suite/crates/vs-data-store/src/database/mod.rs) · [Retention](../../frameworks/victory-suite/crates/vs-data-store/src/buckets/mod.rs) · [Deserializer](../../frameworks/victory-suite/crates/vs-data-store/src/primitives/serde/deserializer.rs) |

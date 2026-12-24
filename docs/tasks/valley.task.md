@@ -24,7 +24,7 @@ API is aspirational).
 - [x] Survey org for validation frameworks (only project-firefly)
 - [x] Draft `docs/plan/valley.plan.md`
 - [x] Resolve the `SkyPose` dependency — port to `vs-wtf::transforms` (see Risks/State)
-- [ ] Add `transforms` module to `vs-wtf` (SkyPose + SkyVec3/SkyVec2/SkyVec4 + Quaternion + SkyFrame)
+- [ ] Add pose types to the `vs-wtf` `transforms` module (SkyPose + SkyVec3/SkyVec2/SkyVec4 + Quaternion + SkyFrame)
 - [ ] Create `libs/vs-valley` + register in workspace
 - [ ] Port `result.rs` / `validator/mod.rs` / five validators / `SILValidator` with exact API mapping
 - [ ] Wire valley into the `forest` runner's validation middleware

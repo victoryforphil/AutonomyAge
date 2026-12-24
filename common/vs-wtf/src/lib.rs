@@ -1,6 +1,9 @@
+#![doc = include_str!("../README.md")]
+
 mod timecode;
 mod timepoint;
 mod timespan;
+pub mod transforms;
 pub use timecode::*;
 pub use timepoint::*;
 pub use timespan::*;

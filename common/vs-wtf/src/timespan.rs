@@ -14,6 +14,8 @@ impl Timespan {
         }
     }
 
+    /// `end - start`, zero if `end` is before `start`. To detect that case,
+    /// use `end.time.checked_sub(start.time)`.
     pub fn new_points(start: Timepoint, end: Timepoint) -> Timespan {
         end - start
     }
@@ -46,7 +48,8 @@ impl Timespan {
     }
 
     pub fn as_duration(&self) -> std::time::Duration {
-        std::time::Duration::new(self.time.secs, self.time.nanos)
+        let total = Timecode::new_ns(self.ns());
+        std::time::Duration::new(total.secs, total.nanos)
     }
 
     pub fn secs(&self) -> f64 {
