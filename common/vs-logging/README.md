@@ -7,9 +7,12 @@ cargo add vs-logging tracing
 ```
 
 ```rust,no_run
-use vs_logging::{init_logging, LogArgs};
-
+# #[cfg(not(feature = "file"))]
+# fn main() {}
+# #[cfg(feature = "file")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use vs_logging::{init_logging, LogArgs};
+
     let logging = init_logging(LogArgs::new("my-app"))?;
     tracing::info!(path = %logging.path().display(), "started");
     Ok(())
@@ -36,5 +39,38 @@ If both environment filters are empty or invalid, logging uses
 creates a timestamped log file under `.vs/logs`. Use ASCII letters, digits,
 hyphens, or underscores for the application name.
 
-The default `log` feature forwards events from the `log` facade to `tracing`.
-Set `default-features = false` to build without that bridge.
+## Console-only and custom file output
+
+Use `init_console` for services whose launcher captures logs, or when stdout
+is reserved for machine-readable output.
+
+```rust,no_run
+use vs_logging::{init_console, Console, LogSettings};
+
+fn main() -> anyhow::Result<()> {
+    init_console(LogSettings {
+        console: Console::Stderr,
+        ..LogSettings::default()
+    })?;
+    tracing::info!("listening");
+    Ok(())
+}
+```
+
+With `file` enabled, `init_logging_with` accepts an explicit append or truncate
+path, or a timestamped file in a caller-provided directory. Explicit locations
+ignore `VS_LOG`.
+Set `Console::Disabled` for file-only logging. `LogFormat::Compact` preserves
+the conventional tracing layout without targets. `LogFilter::RustLog` skips
+`VS_LOG_LEVEL`, while `LogFilter::Explicit` uses the app-supplied filter only.
+Hold the returned guard until logging is finished.
+
+## Cargo features
+
+| Feature | Default | Behavior and dependencies |
+| --- | --- | --- |
+| `file` | Yes | Guarded file output and `.vs/logs` discovery via optional `tracing-appender` and `vs-dir`. |
+| `log` | Yes | Forwards `log` facade events through optional `tracing-log`. |
+
+Use `default-features = false` for console logging with the `tracing` facade.
+List `features = ["file"]` to add file output without the bridge.

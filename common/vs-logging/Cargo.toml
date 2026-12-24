@@ -1,6 +1,6 @@
 [package]
 name = "vs-logging"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2021"
 publish = ["crates-io"]
 license = "Apache-2.0"
@@ -9,16 +9,29 @@ repository = "https://github.com/victoryforphil/AutonomyAge"
 readme = "README.md"
 
 [features]
-default = ["log"]
+default = ["file", "log"]
+file = ["dep:tracing-appender", "dep:vs-dir"]
 log = ["dep:tracing-log", "tracing-subscriber/tracing-log"]
 
 [dependencies]
 anyhow = "1.0.104"
 tracing = "0.1.44"
-tracing-appender = "0.2.3"
+tracing-appender = { version = "0.2.3", optional = true }
 tracing-log = { version = "0.2.0", optional = true }
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["ansi", "env-filter", "fmt"] }
-vs-dir.workspace = true
+vs-dir = { workspace = true, optional = true }
 
 [dev-dependencies]
 log = "0.4.34"
+
+[[example]]
+name = "pretty"
+required-features = ["file"]
+
+[[example]]
+name = "file_only"
+required-features = ["file"]
+
+[[test]]
+name = "outputs"
+required-features = ["file"]

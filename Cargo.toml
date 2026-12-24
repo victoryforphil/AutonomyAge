@@ -38,6 +38,6 @@ serde_path_to_error = "0.1"
 thiserror = "2"
 vs-broker = { path = "frameworks/victory-suite/crates/vs-broker", version = "0.1.0" }
 vs-data-store = { path = "frameworks/victory-suite/crates/vs-data-store", version = "0.0.1" }
-vs-dir = { path = "common/vs-dir", version = "0.0.1" }
-vs-logging = { path = "common/vs-logging", version = "0.0.1" }
+vs-dir = { path = "common/vs-dir", version = "0.0.2" }
+vs-logging = { path = "common/vs-logging", version = "0.0.2" }
 vs-wtf = { path = "common/vs-wtf", version = "0.0.1" }

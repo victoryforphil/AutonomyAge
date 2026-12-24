@@ -42,3 +42,15 @@ fn main() -> Result<()> {
 Use one dot-prefixed name such as `.vs` for the application directory.
 An environment value supplies the base directory. Empty values are ignored
 and relative values resolve against the directory passed to `DirLocator::new`.
+
+Use `with_exact_path(path)` to override the final application path, including
+for callers whose command-line flag names the app directory itself. It wins
+over the environment base and does not append the dot component. Relative
+overrides resolve against the locator's working directory. Use `resolve()` to
+inspect the path and its source without creating it.
+
+## Cargo features
+
+| Feature | Default | Behavior |
+| --- | --- | --- |
+| None | — | Directory lookup and creation are available in every build. |
