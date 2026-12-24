@@ -1,0 +1,22 @@
+# Python environments, packaging, and Ash runtime files
+.venv/
+__pycache__/
+*.py[codz]
+*.egg-info/
+/dist/
+.ruff_cache/
+.pytest_cache/
+.ash/
+
+# Unreal generated output
+/sim/unreal/**/Binaries/
+/sim/unreal/**/Intermediate/
+/sim/unreal/**/Saved/
+/sim/unreal/**/DerivedDataCache/
+/sim/unreal/**/Build/
+/sim/unreal/*/.vscode/
+/sim/unreal/*/.vsconfig
+/sim/unreal/*/Makefile
+/sim/unreal/*/*.code-workspace
+/sim/unreal/*/*.sln
+/sim/unreal/*/*.slnx
