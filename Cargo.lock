@@ -3836,14 +3836,14 @@ dependencies = [
 
 [[package]]
 name = "vs-dir"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
 ]
 
 [[package]]
 name = "vs-logging"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "log",
