@@ -88,6 +88,12 @@ Use the release PR option. Tags are created by the publish job and use the
    repository, `crate-release.yaml`, and the `crates-io` environment.
    Remove and revoke the bootstrap token. Later publish jobs use OIDC.
 
+To bootstrap before the GitHub App is installed, run `release-plz update
+--registry crates-io` on a fresh `release-plz-` branch based on `main`.
+Open the PR from that branch in this repository and review it normally.
+The publishing job accepts a merged release PR while automatic PR updates
+wait for `RELEASE_APP_CLIENT_ID`.
+
 For subsequent new crates, use the bootstrap token for the enrollment batch
 while it is needed. If existing crates are configured to require Trusted
 Publishing, bootstrap new names in a batch without updates to those existing
@@ -108,8 +114,9 @@ before merging the next release PR.
 
 ## Readiness audit
 
-Start with `vs-dir`, then `vs-logging`. Prepare GDAC and its derive crate in the
-same wave if the license is resolved. Release `vs-wtf` once its public time
+The first batch is `vs-dir` and `vs-logging` at `0.1.0` under Apache-2.0.
+Prepare GDAC and its derive crate together after their license is resolved.
+Release `vs-wtf` once its public time
 semantics are defined and tested. Follow with datastore, then broker, as their
 dependencies and behavior become ready. All eight library names returned 404
 from crates.io during the audit. Refresh the yanked Serde 1.0.229 lockfile
@@ -117,8 +124,8 @@ entries before the first release.
 
 | Package | Work before enrollment |
 | --- | --- |
-| `vs-dir` | Confirm the license and add manifest metadata. Make the `DirConfig::dot` contract match its handling of `..` and nested paths. Document resolution and directory creation for relative and explicit overrides. [Config](../../libs/vs-dir/src/config.rs) · [README](../../libs/vs-dir/README.md) |
-| `vs-logging` | Confirm the license and version the `vs-dir` dependency. Add a quickstart covering process-global initialization, keeping `LoggingGuard` alive, filter precedence, file output, and the default `log` bridge. [Manifest](../../libs/vs-logging/Cargo.toml) · [Initialization](../../libs/vs-logging/src/init.rs) |
+| `vs-dir` | Enrolled. Apache-2.0 metadata, single dot-prefixed directory validation, and standalone usage are in place. [Config](../../libs/vs-dir/src/config.rs) · [README](../../libs/vs-dir/README.md) |
+| `vs-logging` | Enrolled. Apache-2.0 metadata, a versioned `vs-dir` dependency, and the logging quickstart are in place. [Manifest](../../libs/vs-logging/Cargo.toml) · [README](../../libs/vs-logging/README.md) |
 | `vs-wtf` | Add release metadata for the checked-in Apache-2.0 license. Make equality and ordering agree with normalized nanoseconds, define overflow and reversed-span behavior, and preserve nanosecond arithmetic at modern epochs. Update the README and test constructor, serde, and arithmetic boundaries. [Timecode](../../libs/vs-wtf/src/timecode.rs) · [Timespan](../../libs/vs-wtf/src/timespan.rs) |
 | `gdac`, `gdac-derive` | Resolve MIT manifest metadata versus the bundled GPLv3 text. Version the optional `vs-dir` dependency. Correct the registry quickstart, the exact `conf` pin, and struct-level validation instructions. Discovery should handle a non-file candidate without hiding a valid lower-priority file. [GDAC manifest](../../libs/gdac/Cargo.toml) · [README](../../libs/gdac/README.md) · [Discovery](../../libs/gdac/src/config/mod.rs) |
 | `gdac-build` | Keep the Protobuf adapter private during the first wave. For a later release, settle license and public metadata and add a standalone build-script example with the supported Proto2 subset. [Manifest](../../libs/gdac/gdac-build/Cargo.toml) · [Proto2 experiment](../../libs/gdac/docs/proto-config-experiment.md) |

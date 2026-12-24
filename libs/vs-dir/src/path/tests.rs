@@ -93,6 +93,15 @@ fn environment_override_scenario() {
 
     assert_eq!(locator.app_dir().unwrap(), override_base.join(".lil"));
 
+    env::set_var(variable, "new-base");
+    let relative =
+        DirLocator::new(DirConfig::new(".lil").with_env(variable), &override_base).unwrap();
+    let target = override_base.join("new-base/.lil");
+    assert_eq!(relative.app_dir_path().unwrap(), target);
+    assert!(!target.exists());
+    assert_eq!(relative.app_dir().unwrap(), target);
+    assert!(target.is_dir());
+
     env::set_var(variable, "");
     assert_eq!(locator.app_dir().unwrap(), home.join(".lil"));
 
@@ -100,6 +109,14 @@ fn environment_override_scenario() {
     restore_env("HOME", previous_home);
     fs::remove_dir_all(home).unwrap();
     fs::remove_dir_all(override_base).unwrap();
+}
+
+#[test]
+fn app_directory_requires_one_dot_prefixed_name() {
+    for invalid in ["", ".", "..", "app", ".app/child", ".app\\child", "/.app"] {
+        let locator = locator(invalid, None, Path::new("."));
+        assert!(locator.app_dir_path().is_err(), "accepted {invalid:?}");
+    }
 }
 
 #[test]

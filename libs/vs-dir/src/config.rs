@@ -6,7 +6,7 @@ use anyhow::{anyhow, Result};
 /// Explicit inputs for one directory locator.
 #[derive(Clone, Copy, Debug)]
 pub struct DirConfig<'a> {
-    /// Literal directory component, including the leading dot.
+    /// A single dot-prefixed directory name such as `.vs`.
     pub dot: &'a str,
     /// Optional environment variable naming the override base directory.
     pub env_var: Option<&'a str>,
@@ -34,10 +34,10 @@ impl<'a> DirConfig<'a> {
     }
 
     pub(crate) fn dot_path(&self) -> Result<PathBuf> {
-        let path = Path::new(self.dot);
-        if self.dot.is_empty() || path.is_absolute() {
-            return Err(anyhow!("dot directory must be a non-empty relative path"));
+        let dot = self.dot;
+        if !dot.starts_with('.') || dot == "." || dot == ".." || dot.contains(['/', '\\']) {
+            return Err(anyhow!("app directory must be a single dot-prefixed name"));
         }
-        Ok(path.to_path_buf())
+        Ok(PathBuf::from(dot))
     }
 }

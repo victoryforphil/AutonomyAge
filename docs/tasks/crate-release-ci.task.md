@@ -3,10 +3,10 @@ title: Crate release CI
 type: task
 key: crate-release-ci
 branch: codex/crate-release-ci
-pr:
+pr: https://github.com/victoryforphil/AutonomyAge/pull/67
 desc: Automate batched GitHub and crates.io releases from the Cargo workspace.
 status: active
-update: Release workflow and local smoke tests complete. First batch still needs enrollment.
+update: Release CI merged. The first batch is being verified for publication.
 last_updated: 2026-12-23
 ---
 
@@ -15,15 +15,16 @@ last_updated: 2026-12-23
 - [x] Audit the current library packages.
 - [x] Add an opt-in release PR workflow and crate validation in Rust CI.
 - [x] Sketch common, framework, and lab ownership.
-- [ ] Prepare the first dependency-closed release batch and set up publishing credentials.
+- [x] Prepare the first dependency-closed release batch.
+- [ ] Publish the first batch and configure Trusted Publishing.
 
 ## State
 
-- The workflow is ready for review. Current crates are private pending their readiness fixes.
+- Release CI passed GitHub checks and merged. Both local crate archives verify together.
 
 ## Human help
 
-- Confirm intended crate licenses, install the release GitHub App, and configure the first crates.io token.
+- Add the first crates.io token and install the GitHub App for automatic release PR updates.
 
 ## Links
 

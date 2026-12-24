@@ -1,6 +1,6 @@
 # vs-dir
 
-Small directory locator for the Victory Suite workspace.
+Resolve and create one application's project and user directories.
 
 `DirLocator` keeps one resolution path for an application and its subdirectories:
 
@@ -12,13 +12,18 @@ configured ENV base/.dot
 → HOME/.dot
 ```
 
-The first existing project directory wins. The fallback home directory is
-created on demand. `logs_dir()` and `data_dir()` are created below the same
-selected application directory.
+An explicit environment override takes precedence even if the directory needs
+to be created. Otherwise, the first existing project directory wins, with
+`HOME` and then `USERPROFILE` as the home base. `app_dir_path()` only resolves
+the path. `app_dir()`, `logs_dir()`, and `data_dir()` create directories on demand.
 
 ## Usage
 
-```rust
+```sh
+cargo add vs-dir
+```
+
+```rust,no_run
 use std::path::Path;
 use anyhow::Result;
 use vs_dir::{DirConfig, DirLocator};
@@ -34,9 +39,6 @@ fn main() -> Result<()> {
 }
 ```
 
-Environment values are explicit base directories; the dot component is always
-appended. Empty values are ignored. Relative values resolve against the launch
-cwd.
-
-The crate deliberately exposes a small struct-based API. Configuration parsing,
-logging setup, and artifact lifecycle remain consumer responsibilities.
+Use one dot-prefixed name such as `.vs` for the application directory.
+An environment value supplies the base directory. Empty values are ignored
+and relative values resolve against the directory passed to `DirLocator::new`.

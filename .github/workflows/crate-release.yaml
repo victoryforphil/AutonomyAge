@@ -65,6 +65,7 @@ jobs:
     if: >-
       !cancelled() &&
       vars.CRATE_RELEASE_ENABLED == 'true' &&
+      vars.RELEASE_APP_CLIENT_ID != '' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' ||
        github.event_name == 'workflow_dispatch' ||

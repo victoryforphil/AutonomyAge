@@ -1,8 +1,12 @@
 [package]
 name = "vs-dir"
-version = "0.0.1"
+version = "0.1.0"
 edition = "2021"
-publish = false
+publish = ["crates-io"]
+license = "Apache-2.0"
+description = "Resolve and create project and user directories for applications"
+repository = "https://github.com/victoryforphil/AutonomyAge"
+readme = "README.md"
 
 [dependencies]
 anyhow = "1.0.104"
