@@ -78,7 +78,7 @@ def source_files(root: Path) -> dict[str, Path]:
         ]
         for name in names:
             key = (relative / name).as_posix()
-            if key not in GENERATED_FILES:
+            if key not in GENERATED_FILES and name != MANIFEST.replace(".json", ".tmp"):
                 found[key] = Path(directory) / name
     return found
 
@@ -165,9 +165,11 @@ def sync(source: Path, destination: Path, *, force: bool = False) -> tuple[int, 
         copied += 1
 
     destination.mkdir(parents=True, exist_ok=True)
-    pending = manifest.with_suffix(".tmp")
-    pending.write_text(json.dumps(wanted_hashes, indent=1, sort_keys=True) + "\n")
-    pending.replace(manifest)
+    record = json.dumps(wanted_hashes, indent=1, sort_keys=True) + "\n"
+    if not manifest.is_file() or manifest.read_text() != record:
+        pending = manifest.with_suffix(".tmp")
+        pending.write_text(record)
+        pending.replace(manifest)
     return copied, len(removed)
 
 
